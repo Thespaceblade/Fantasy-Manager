@@ -1,6 +1,14 @@
-# Fantasy Basketball Manager
+# Fantasy Manager
 
-Manage ESPN fantasy basketball from a command line or an AI agent: inspect rosters,
+ESPN fantasy tools for the command line and AI agents:
+
+- **`fantasy`** reads any football or basketball league: rules, standings, matchup,
+  rosters, projections, best available players, and how accurate the projections have
+  been. It is read-only. See [Any league](#any-league-football-and-basketball).
+- **`fbm`** is the full basketball manager described in the rest of this page. Football
+  has no lineup changes, pickups or forecasting model yet.
+
+With `fbm` you can manage ESPN fantasy basketball: inspect rosters,
 find available players and their stats, set daily lineups, run ESPN's Quick Lineup for
 the rest of a matchup, make combined add/drop transactions, and compare points forecasts.
 
@@ -21,8 +29,8 @@ access the league. The CLI has no Python runtime dependencies; MCP is an optiona
 API Anything is pinned to **0.4.0** because its saved-operation format is version-sensitive.
 
 ```bash
-git clone https://github.com/Thespaceblade/Fantasy-Basketball-Manager.git
-cd Fantasy-Basketball-Manager
+git clone https://github.com/Thespaceblade/Fantasy-Manager.git
+cd Fantasy-Manager
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
@@ -59,6 +67,37 @@ For multiple teams, put `--config` **before** the command:
 fbm --config ~/.config/fantasy-basketball-manager/another-team.json configure --league-id YOUR_LEAGUE_ID --team-id YOUR_TEAM_ID --season 2027
 fbm --config ~/.config/fantasy-basketball-manager/another-team.json status
 ```
+
+## Any league: football and basketball
+
+```bash
+fantasy report --sport ffl --league YOUR_LEAGUE_ID --season 2026      # football
+fantasy report --sport fba --league YOUR_LEAGUE_ID --season 2027      # basketball
+fantasy accuracy --sport ffl --league YOUR_LEAGUE_ID --season 2026    # projections vs results
+```
+
+Lineup slots, scoring type, pickup limits and playoff format are read from the league, so
+nothing is specific to one league. For a private league, save your own ESPN cookies in
+`~/.config/espn/credentials.env`, readable only by you (`chmod 600`). They are sent only
+to ESPN and never printed. Never commit this file:
+
+```
+ESPN_S2=...
+ESPN_SWID={...}
+# optional defaults, per sport (FFL_ or FBA_)
+FFL_LEAGUE_ID=...
+FFL_TEAM_ID=...
+FFL_SEASON=...
+```
+
+Without a team ID, `fantasy` picks the team owned by the logged-in account. This login is
+separate from the API Anything session that `fbm` uses.
+
+ESPN publishes weekly football projections but no daily basketball ones, so basketball
+reports show the projected season average instead and `accuracy` has nothing to score.
+Live use so far covers two 10-team head-to-head points leagues. Bidding and other sizes
+are tested only with synthetic data, and category leagues only get a warning because the
+output is point-based.
 
 ## First calls
 
@@ -404,7 +443,7 @@ Install `.[mcp]` and configure a stdio MCP host with an **absolute** executable 
 {
   "mcpServers": {
     "fantasy-basketball-manager": {
-      "command": "/absolute/path/Fantasy-Basketball-Manager/.venv/bin/fbm-mcp",
+      "command": "/absolute/path/Fantasy-Manager/.venv/bin/fbm-mcp",
       "args": []
     }
   }

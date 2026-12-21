@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from fantasy_basketball_manager.manager import Manager, counters, period_days
+from fantasy_manager.manager import Manager, counters, period_days
 
 
 def entry(pid, slot=11, status="ACTIVE"):

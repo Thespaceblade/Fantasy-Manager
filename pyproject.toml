@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fantasy-basketball-manager"
+name = "fantasy-manager"
 version = "0.1.0"
-description = "ESPN fantasy basketball tools and an agent skill powered by API Anything"
+description = "ESPN fantasy tools: a read-only reader for football and basketball leagues, and a full basketball manager"
 requires-python = ">=3.10"
 dependencies = []
 
@@ -13,11 +13,12 @@ dependencies = []
 mcp = ["mcp>=1.28,<2"]
 
 [project.scripts]
-fbm = "fantasy_basketball_manager.cli:main"
-fbm-mcp = "fantasy_basketball_manager.mcp_server:main"
+fantasy = "fantasy_manager.league:main"
+fbm = "fantasy_manager.cli:main"
+fbm-mcp = "fantasy_manager.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fantasy_basketball_manager = ["operations.json"]
+fantasy_manager = ["operations.json"]

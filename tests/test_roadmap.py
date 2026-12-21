@@ -1,5 +1,5 @@
 import unittest
-from fantasy_basketball_manager.roadmap import (about_availability, alternatives, is_droppable, simulate, markdown, plan_moves, recommended_adds,
+from fantasy_manager.roadmap import (about_availability, alternatives, is_droppable, simulate, markdown, plan_moves, recommended_adds,
                                                 streak, win_probability)
 
 # Toy league: roster limit 4. Core players 1 and 2; droppable 3; player 9 is on IR and back on day 3.

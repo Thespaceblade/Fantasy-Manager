@@ -1,7 +1,7 @@
 import unittest
-from fantasy_basketball_manager.pergame import PLAY_RATE_PLAYED_LAST
-from fantasy_basketball_manager.stream import plan
-from fantasy_basketball_manager.transactions import parse, summarize
+from fantasy_manager.pergame import PLAY_RATE_PLAYED_LAST
+from fantasy_manager.stream import plan
+from fantasy_manager.transactions import parse, summarize
 
 RULES = [{"statId": 0, "points": 1}]
 
