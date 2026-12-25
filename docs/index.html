@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Manager: know if you're winning, and what to do today</title>
+<meta name="description" content="Open-source ESPN fantasy tools for the command line and AI assistants: win chance, daily pickup plans and a forecast that was checked against real games.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23173f35'/%3E%3Cpath d='M8 9l7 7-7 7M17 23h8' stroke='%23f6f0dd' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..100,600..900&family=Courier+Prime:wght@400;700&family=Gelasio:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f0dd;--sheet:#fcf8ea;--ink:#173f35;--soft:#4c675d;--rule:#a9c0ad;--red:#b8321f;--blue:#1f4e8c;
+--display:"Anybody","Arial Narrow",sans-serif;--body:"Gelasio",Georgia,serif;--mono:"Courier Prime","Courier New",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;color-scheme:light}
+body{margin:0;color:var(--ink);font:18px/1.55 var(--body);background:var(--paper)}
+code{font:.94em var(--mono);white-space:nowrap}
+a{color:inherit;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,pre:focus-visible,.scroll:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding:22px 0;font:700 15px var(--mono)}
+nav strong{font:800 21px var(--display);font-stretch:70%;margin-right:auto}
+h1,h2{font-family:var(--display);font-stretch:66%;font-weight:800;line-height:1.02;letter-spacing:.004em;word-spacing:.06em;margin:0;text-wrap:balance}
+h1{font-size:clamp(48px,7.9vw,100px)}
+h2{font-size:clamp(34px,4.6vw,54px);margin-bottom:18px}
+h3{font:700 19px var(--body);margin:0 0 4px}
+p{margin:0 0 14px;max-width:62ch}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:36px 0 84px}
+.hero>div>p:not(.note){font-size:21px;margin:24px 0}
+.btns{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.btn{background:var(--ink);color:var(--paper);padding:12px 20px;font:700 17px var(--mono);text-decoration:none}
+.btn:hover{background:var(--red)}
+.sheet{background:var(--sheet);border:2px solid var(--ink);box-shadow:7px 7px 0 var(--rule)}
+.sheet header{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;border-bottom:2px solid var(--ink);font:700 14px var(--mono)}
+.score{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.score div{padding:12px 16px}.score div+div{border-left:1px solid var(--rule)}
+.score span{display:block;font:15px var(--mono)}
+.score b{font:850 66px/1 var(--display);font-stretch:62%;font-variant-numeric:tabular-nums}
+.score div+div b{color:var(--soft)}
+.verdict{padding:14px 16px;border-bottom:1px solid var(--rule);margin:0!important;font-size:18px!important}
+.pen{color:var(--red);font-style:italic;font-weight:600}
+table{border-collapse:collapse;width:100%;font:16px var(--mono);font-variant-numeric:tabular-nums}
+th,td{padding:7px 16px;text-align:right;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;border-bottom-color:var(--ink)}
+tr:last-child td{border-bottom:0}
+.pick td{background:#fbe3b4;font-weight:700}
+.note{font:14px/1.45 var(--mono);color:var(--soft);margin-top:18px}
+section{padding:72px 0;border-top:2px solid var(--ink)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:start}
+.day{display:grid;grid-template-columns:120px 1fr;margin-top:30px;border-top:1px solid var(--ink)}
+.day>*{padding:15px 0;border-bottom:1px solid var(--rule);margin:0}
+.day dt{font:700 16px/1.7 var(--mono);color:var(--red)}
+.dial{padding:22px}
+.dial output{display:block;font:850 118px/1 var(--display);font-stretch:62%;font-variant-numeric:tabular-nums}
+.dial label{display:flex;justify-content:space-between;font:700 16px var(--mono);margin-top:16px}
+input[type=range]{width:100%;accent-color:var(--red);height:30px;margin:0}
+.dial p{margin:12px 0 0}
+svg{display:block;width:100%;height:auto}
+.dark{background:var(--ink);color:var(--paper)}
+.dark a{text-decoration-color:#f0a58f}
+ol.steps{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:26px}
+ol.steps li{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px}
+ol.steps p{font-size:17px;margin:0}
+.code{display:grid;grid-template-columns:minmax(0,1fr) auto;align-self:start;border:1px solid #51796c;background:#0f2d26}
+pre{margin:0;padding:15px 16px;overflow-x:auto;color:#f6f0dd;font:16px/1.5 var(--mono)}
+.copy{min-width:84px;background:var(--paper);color:var(--ink);border:0;padding:6px 12px;font:700 14px var(--mono);cursor:pointer}
+.copy:hover{background:#fbe3b4}
+.scroll{overflow-x:auto;margin-top:26px}
+.scroll td:nth-child(2),.scroll th:nth-child(2){text-align:left;font-family:var(--body);font-size:17px}
+.limits{columns:2;column-gap:52px;padding:0;margin:28px 0 0;list-style:none}
+.limits li{break-inside:avoid;padding:0 0 18px}
+footer{border-top:2px solid var(--ink);padding:28px 0 44px;font:15px/1.5 var(--mono)}
+@media(prefers-reduced-motion:no-preference){.hero .sheet tr,.verdict,.score{animation:in .5s both}.verdict{animation-delay:.15s}.hero .sheet tr{animation-delay:calc(.25s + var(--i,0)*.09s)}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:860px){.hero,.duo{grid-template-columns:minmax(0,1fr);gap:36px}.hero{padding-bottom:60px}ol.steps li{grid-template-columns:minmax(0,1fr);gap:10px}.limits{columns:1}section{padding:54px 0}.day{grid-template-columns:88px 1fr}}
+@media(max-width:480px){body{font-size:17px}nav{column-gap:18px}nav strong{width:100%}th,td{padding:7px 10px}table{font-size:15px}.score b{font-size:52px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Main"><strong>Fantasy Manager</strong><a href="#day">What it does</a><a href="#odds">The odds</a><a href="#setup">Setup</a><a href="https://github.com/Thespaceblade/Fantasy-Manager">GitHub</a></nav>
+<main>
+<div class="hero">
+  <div>
+    <h1>Am I winning? What do I do today?</h1>
+    <p>Fantasy Manager reads your ESPN basketball league, forecasts the rest of your matchup, and works out which pickups are worth making. Use it from the command line or through an AI assistant like Claude.</p>
+    <div class="btns"><a class="btn" href="#setup">Set it up</a><a href="https://github.com/Thespaceblade/Fantasy-Manager#readme">Read the full reference</a></div>
+  </div>
+  <div>
+    <div class="sheet" role="group" aria-label="Example report with made-up teams">
+      <header><span>Matchup 10</span><span>Thursday morning</span></header>
+      <div class="score"><div><span>Harbor Street</span><b>512</b></div><div><span>Paint Patrol</span><b>470</b></div></div>
+      <p class="verdict"><span class="pen">You're slightly ahead.</span> Projected final 1157–1105, a 68% chance to win.</p>
+      <table>
+        <thead><tr><th scope="col">Day</th><th scope="col">You</th><th scope="col">Them</th><th scope="col">Lead</th></tr></thead>
+        <tbody>
+        <tr style="--i:1"><td>Thu</td><td>130</td><td>120</td><td>+52</td></tr>
+        <tr style="--i:2"><td>Fri</td><td>95</td><td>110</td><td>+37</td></tr>
+        <tr style="--i:3"><td>Sat</td><td>240</td><td>215</td><td>+62</td></tr>
+        <tr style="--i:4"><td>Sun</td><td>180</td><td>190</td><td>+52</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Made-up teams and numbers, in the format of a real report.</p>
+  </div>
+</div>
+</main>
+</div>
+
+<section id="day"><div class="wrap duo">
+  <div>
+    <h2>One report each morning</h2>
+    <p>Run <code>fbm plan</code>, or ask your assistant for the plan. You get the forecast plus:</p>
+    <dl class="day">
+      <dt>Pickups</dt><dd>Who to add, who to drop and on which day, ranked by points added to your starting lineup.</dd>
+      <dt>Injuries</dt><dd>Statuses, estimated return dates and recent availability news for both teams.</dd>
+      <dt>Form</dt><dd>Players running hot or cold over their last five games, with their minutes.</dd>
+      <dt>Stashes</dt><dd>When an injured free agent is worth a roster spot, from <code>fbm stash</code>.</dd>
+    </dl>
+  </div>
+  <div>
+    <div class="sheet">
+      <header><span>If you make…</span><span>Example</span></header>
+      <table>
+        <thead><tr><th scope="col">Pickups</th><th scope="col">Margin</th><th scope="col">Win chance</th></tr></thead>
+        <tbody><tr><td>0</td><td>+52</td><td>68%</td></tr><tr><td>1</td><td>+84</td><td>77%</td></tr><tr class="pick"><td>2, suggested</td><td>+108</td><td>83%</td></tr><tr><td>3</td><td>+114</td><td>84%</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">The third pickup barely helps here, so the plan saves it in case someone gets hurt.</p>
+    <h3 style="margin-top:30px">It asks before it acts</h3>
+    <p>Roster changes are previews until you approve them. The AI tool that can send a change is off unless you turn it on. It never sends trades.</p>
+  </div>
+</div></section>
+
+<section id="odds"><div class="wrap duo">
+  <div>
+    <h2>A big lead can still be shaky</h2>
+    <p>One player's night can swing by 20 points or more. The more games left, the more a lead can move, so the win chance depends on both.</p>
+    <p>The first version was overconfident. Checked against 60 real four-day stretches from one league, projected margins missed by about 100 points, not the 65 it assumed. One forecast of 96% became 86%.</p>
+  </div>
+  <div class="sheet dial">
+    <output id="p" for="m g">68%</output>
+    <span>chance to win</span>
+    <label for="m"><span>Projected margin</span><span id="mv">+52</span></label>
+    <input id="m" type="range" min="-200" max="200" value="52">
+    <label for="g"><span>Player games left, both teams</span><span id="gv">42</span></label>
+    <input id="g" type="range" min="2" max="100" value="42">
+    <p id="range"></p>
+  </div>
+</div></section>
+
+<section><div class="wrap duo">
+  <div>
+    <h2>Where the forecast is better, and where it isn't</h2>
+    <p>On 715 player games it hadn't seen, it beat ESPN's preseason forecast. For a single game, it was about as accurate as a plain season average.</p>
+    <p>Its bigger edge is over a full week, because it accounts for players who sit out. Before that fix, weekly totals ran 9–14% high. Now they land within about 3%.</p>
+  </div>
+  <div>
+    <h3>Average miss per player game, in fantasy points</h3>
+    <svg viewBox="0 0 520 172" role="img" aria-label="Average miss: this model 10.1, season average 10.2, ESPN preseason forecast 11.2 fantasy points">
+      <g font-family="Courier Prime,monospace" font-size="17" fill="#173f35">
+        <text x="0" y="17">This model</text><rect x="0" y="24" width="406" height="22" fill="#b8321f"/><text x="416" y="41" font-weight="700">10.1</text>
+        <text x="0" y="73">Season average</text><rect x="0" y="80" width="410" height="22" fill="#4c675d"/><text x="420" y="97" font-weight="700">10.2</text>
+        <text x="0" y="129">ESPN preseason</text><rect x="0" y="136" width="450" height="22" fill="#4c675d"/><text x="460" y="153" font-weight="700">11.2</text>
+      </g>
+    </svg>
+    <p class="note">Games from Nov 7–12, 2026, in one points league's scoring. Shorter is better. You can rerun it on your league with <code>fbm backtest</code>.</p>
+  </div>
+</div></section>
+
+<section id="setup" class="dark"><div class="wrap">
+  <h2>Set it up in four steps</h2>
+  <p>You need Python 3.10+, <a href="https://pipx.pypa.io/">pipx</a>, Node.js 22.13+, Chrome and an ESPN account in the league.</p>
+  <ol class="steps">
+    <li><div><h3>1. Install</h3><p>Gets the commands and the AI server.</p></div><div class="code"><pre tabindex="0">pipx install "fantasy-manager[mcp] @ git+https://github.com/Thespaceblade/Fantasy-Manager.git"</pre></div></li>
+    <li><div><h3>2. Paste your team link</h3><p>Open your team page on ESPN and copy the address. Keep the quotes.</p></div><div class="code"><pre tabindex="0">fbm configure "https://fantasy.espn.com/basketball/team?leagueId=123&amp;teamId=4&amp;seasonId=2027"</pre></div></li>
+    <li><div><h3>3. Sign in to ESPN</h3><p>A window opens. Sign in, then close it. Your login stays on your computer.</p></div><div class="code"><pre tabindex="0">npx -y api-anything@0.4.0 login fantasy-basketball-manager --window</pre></div></li>
+    <li><div><h3>4. Connect your assistant</h3><p>For Claude Code. Other MCP apps can run <code>fbm-mcp</code> too.</p></div><div class="code"><pre tabindex="0">claude mcp add fantasy -- fbm-mcp</pre></div></li>
+  </ol>
+  <p style="margin-top:32px">Then ask, “How am I doing this week?” Without an assistant, run <code>fbm plan --output-dir data</code> and open the report it saves. The full plan can take several minutes.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What an assistant can use</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="MCP tools"><table>
+    <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+    <tr><td>fantasy_plan</td><td>Win chance, day-by-day forecast and pickup plan</td></tr>
+    <tr><td>fantasy_status</td><td>Your roster, matchup status and pickups left</td></tr>
+    <tr><td>fantasy_project</td><td>Daily projections, with optional “what if they sit?” scenarios</td></tr>
+    <tr><td>fantasy_stream</td><td>Best add and drop pairs for this matchup</td></tr>
+    <tr><td>fantasy_stash</td><td>When to pick up injured players</td></tr>
+    <tr><td>fantasy_transactions</td><td>Every team's recent adds and drops</td></tr>
+    <tr><td>fantasy_league_report</td><td>A read-only look at any ESPN football or basketball league</td></tr>
+    <tr><td>fantasy_operations</td><td>Lists every ESPN call it supports</td></tr>
+    <tr><td>fantasy_read</td><td>Runs one of the read-only ESPN calls</td></tr>
+    <tr><td>fantasy_preview</td><td>Shows a roster change without sending it</td></tr>
+    <tr><td>fantasy_apply</td><td>Sends a change once. Only there if you start the server with <code>--allow-writes</code></td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Know before you start</h2>
+  <ul class="limits">
+    <li><h3>It's unofficial</h3>ESPN has no public fantasy API. This uses the same web addresses as ESPN's site, and they can change without warning.</li>
+    <li><h3>Points leagues only</h3>Forecasts and pickup plans don't support category leagues.</li>
+    <li><h3>Football is read-only</h3>You can view a football league, but there are no pickups, lineup changes or plans yet.</li>
+    <li><h3>Tested on few leagues</h3>Live use so far covers two 10-team leagues, one for each sport. Yours may turn up something new.</li>
+    <li><h3>Your login is sensitive</h3>An ESPN session gives access to your account. Never share it or commit it to a repository.</li>
+    <li><h3>Forecasts miss</h3>An 80% chance still loses one time in five.</li>
+  </ul>
+</div></section>
+<footer><div class="wrap">Open source under the <a href="https://github.com/Thespaceblade/Fantasy-Manager/blob/main/LICENSE">MIT License</a>. Not affiliated with ESPN or the NBA. <a href="https://github.com/Thespaceblade/Fantasy-Manager/issues">Report a problem</a></div></footer>
+<script>
+const $=id=>document.getElementById(id),SD=17.5; // GAME_SD in roadmap.py
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const sign=n=>n>0?"+"+n:n<0?"−"+-n:"0";
+function draw(){const m=+$("m").value,g=+$("g").value,sd=SD*Math.sqrt(g),p=.5*(1+erf(m/sd/Math.SQRT2));
+$("p").textContent=p>.99?">99%":p<.01?"<1%":Math.round(p*100)+"%";$("mv").textContent=sign(m);$("gv").textContent=g;
+$("range").textContent=`About two times in three, the final margin lands between ${sign(Math.round(m-sd))} and ${sign(Math.round(m+sd))}.`}
+$("m").oninput=$("g").oninput=draw;draw();
+document.querySelectorAll(".code").forEach(c=>{const b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";
+b.onclick=async()=>{try{await navigator.clipboard.writeText(c.querySelector("pre").textContent);b.textContent="Copied"}catch{b.textContent="Select it"}setTimeout(()=>b.textContent="Copy",1600)};c.append(b)});
+</script>
+</body>
+</html>

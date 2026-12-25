@@ -1,5 +1,7 @@
 # Fantasy Manager
 
+**[Overview and setup guide](https://thespaceblade.github.io/Fantasy-Manager/)** · this page is the full reference.
+
 ESPN fantasy tools for the command line and AI agents:
 
 - **`fantasy`** reads any football or basketball league: rules, standings, matchup,
@@ -31,29 +33,27 @@ access the league. The CLI has no Python runtime dependencies; MCP is an optiona
 API Anything is pinned to **0.4.0** because its saved-operation format is version-sensitive.
 
 ```bash
-git clone https://github.com/Thespaceblade/Fantasy-Manager.git
-cd Fantasy-Manager
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-```
-
-For MCP, install the extra instead:
-
-```bash
-python -m pip install -e '.[mcp]'
-```
-
-Configure your team, using the **ending year** of the ESPN season (2027 means 2026–27):
-
-```bash
-fbm configure --league-id YOUR_LEAGUE_ID --team-id YOUR_TEAM_ID --season 2027
+pipx install "fantasy-manager[mcp] @ git+https://github.com/Thespaceblade/Fantasy-Manager.git"
+fbm configure "https://fantasy.espn.com/basketball/team?leagueId=123&teamId=4&seasonId=2027"
 npx -y api-anything@0.4.0 login fantasy-basketball-manager --window
 fbm status
 ```
 
-Replace the ID placeholders with numbers. The league ID is in the ESPN league URL;
-your team URL contains `teamId`. Sign in within API Anything's own login window, then
+Use your own team page link, in quotes. If the link has no season or team, or you prefer
+flags, pass `--league-id`, `--team-id` and `--season`; flags override the link. The season
+is the **ending year** (2027 means 2026–27).
+
+To work on the code instead, clone it and install it in a virtual environment:
+
+```bash
+git clone https://github.com/Thespaceblade/Fantasy-Manager.git
+cd Fantasy-Manager
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[mcp]'
+```
+
+Sign in within API Anything's own login window, then
 close it so the session is saved. An unrelated browser tab being signed in does not
 necessarily update that session. Never paste cookies into an issue or commit them.
 
@@ -145,7 +145,7 @@ Additional commands:
 
 | Command | Purpose |
 | --- | --- |
-| `fbm configure --league-id ID --team-id ID --season YEAR` | Save local settings and install operations. |
+| `fbm configure "TEAM_LINK"` or `--league-id ID --team-id ID --season YEAR` | Save local settings and install operations. |
 | `fbm install-operations` | Install/update the isolated API Anything site file; preserve its previous version locally. |
 | `fbm ops` | List calls, descriptions, write flags and extra arguments. |
 | `fbm status` | Read current period, league status, lineup and acquisition usage/limits. |
@@ -439,13 +439,19 @@ folder in their own discovery directory.
 
 ## Optional MCP server
 
-Install `.[mcp]` and configure a stdio MCP host with an **absolute** executable path:
+With the `[mcp]` extra installed, add it to Claude Code:
+
+```bash
+claude mcp add fantasy -- fbm-mcp
+```
+
+For other stdio MCP hosts, use the **absolute** path (`which fbm-mcp` prints it):
 
 ```json
 {
   "mcpServers": {
     "fantasy-basketball-manager": {
-      "command": "/absolute/path/Fantasy-Manager/.venv/bin/fbm-mcp",
+      "command": "/absolute/path/to/fbm-mcp",
       "args": []
     }
   }
@@ -465,6 +471,8 @@ This enables a tool, not blanket permission for the agent to change a roster.
 | `fantasy_transactions` | Optional `days`, `team_id` | League adds and drops by team, newest first. |
 | `fantasy_stream` | Optional `from_period`, `keep_player_ids` | Ranked free-agent add/drop pairs by lineup points added. Read-only. |
 | `fantasy_stash` | Optional `top` | Stash timing for injured free agents and advice for your own injured players. Read-only. |
+| `fantasy_plan` | Optional `refresh` | The weekly roadmap (`fbm plan`). Runs in the background: while it returns `running`, call it again. A finished roadmap is reused for 30 minutes. Read-only. |
+| `fantasy_league_report` | `sport` (`ffl`/`fba`), `league_id`, `season`, optional `team_id` | The `fantasy report` output for any ESPN league. Private leagues need the separate credentials file above. Read-only. |
 | `fantasy_preview` | `operation`, optional `args` object | Preflight and preview a write; send nothing. |
 | `fantasy_apply` | Same as preview | Available only with `--allow-writes`; preflight, preview, send once, read back. |
 
@@ -506,3 +514,7 @@ directory and local config/journal paths are excluded from version control.
 
 ESPN and NBA marks belong to their respective owners. This project is not affiliated
 with ESPN.
+
+## License
+
+[MIT](LICENSE)

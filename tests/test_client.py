@@ -65,6 +65,7 @@ class MCPTests(unittest.TestCase):
             names = {t.name for t in tools}
             self.assertIn("fantasy_preview", names)
             self.assertEqual("fantasy_apply" in names, enabled)
+            self.assertLessEqual({"fantasy_plan", "fantasy_league_report"}, names)
 
 
 if __name__ == "__main__":
