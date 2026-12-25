@@ -22,6 +22,8 @@ change. The original request flows were exercised on a live points league; gener
 templates have additional offline tests and a live read/projection smoke test. That
 does not establish compatibility with every league type, lock setting, or season.
 
+<img src=".github/images/banner.png" width="100%" alt="Fantasy Manager tools">
+
 ## Install
 
 Requirements: **Python 3.10+**, **Node.js 22.13+**, npm/npx, Chrome for API Anything's login window, and an ESPN account that can
