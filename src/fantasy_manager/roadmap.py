@@ -284,6 +284,22 @@ def tipoff(pro_team, period):
     return datetime.fromtimestamp(games[0]["date"] / 1000, ET).isoformat(timespec="minutes") if games else None
 
 
+def period_date(period, schedule, fallback):
+    """Calendar date (Eastern) of a scoring period, counted from the nearest scheduled game day.
+
+    ESPN moves to the next period some hours after midnight, so the clock's date can be a day ahead.
+    """
+    starts = {}
+    for team in schedule:
+        for d, games in team.get("proGamesByScoringPeriod", {}).items():
+            for g in games or []:
+                starts[int(d)] = min(g["date"], starts.get(int(d), g["date"]))
+    if not starts:
+        return fallback
+    near = min(starts, key=lambda d: abs(d - period))
+    return datetime.fromtimestamp(starts[near] / 1000, ET).date() + timedelta(days=period - near)
+
+
 def build(client, config, now=None):
     """Gather everything and plan the rest of the matchup. Read-only."""
     from .forecast import optimize, pergame_estimator
@@ -297,6 +313,7 @@ def build(client, config, now=None):
     snap, schedule, calendar = client.read("leagueSnapshot"), client.read("nbaSchedule"), client.read("seasonCalendar")
     pro = {t["id"]: t for t in schedule}
     current = snap["scoringPeriodId"]
+    today = period_date(current, schedule, now.date())
     rules = snap["settings"]["scoringSettings"]["scoringItems"]
     slots = [int(k) for k, n in snap["settings"]["rosterSettings"]["lineupSlotCounts"].items()
              if int(k) < 12 for _ in range(n)]
@@ -340,7 +357,7 @@ def build(client, config, now=None):
             return None
         first = date.fromisoformat(ret[:10])
         for d in days:
-            if now.date() + timedelta(days=d - current) >= first:
+            if today + timedelta(days=d - current) >= first:
                 return d
         return None
 
@@ -406,7 +423,7 @@ def build(client, config, now=None):
     try:
         activity = parse(fetch_topics(client, end - 14 * 86_400_000, end), {}, {})
         opp_adds = sum(1 for r in activity if r["teamId"] == opp_id and "add" in r["action"])
-        added_today = any(r["teamId"] == me and "add" in r["action"] and r["date"][:10] == now.date().isoformat()
+        added_today = any(r["teamId"] == me and "add" in r["action"] and r["date"][:10] in (today.isoformat(), now.date().isoformat())
                           for r in activity)
     except Exception:  # activity feed is a nice-to-have; assume today's add is still free
         opp_adds, added_today = None, False
@@ -431,7 +448,7 @@ def build(client, config, now=None):
 
     def describe(move):
         d = move["period"]
-        out = {"day": (now.date() + timedelta(days=d - current)).strftime("%a %b %d"), "period": d}
+        out = {"day": (today + timedelta(days=d - current)).strftime("%a %b %d"), "period": d}
         if move.get("add"):
             p = by_id[move["add"]]
             out.update(action="add", add=name(move["add"]), addId=move["add"], tipoff=tipoff(pro[p["proTeamId"]], d),
@@ -481,7 +498,7 @@ def build(client, config, now=None):
     my_days = {}
     for d in days:
         playing = [p for p in mine_active if available(p["id"], d) and games_on(p, d)]
-        my_days[d] = {"date": (now.date() + timedelta(days=d - current)).isoformat(),
+        my_days[d] = {"date": (today + timedelta(days=d - current)).isoformat(),
                       "myPlayersWithGames": len(playing), "openStartingSlots": max(0, len(slots) - len(playing)),
                       "opponentProjected": opp_days[d]}
     return {
