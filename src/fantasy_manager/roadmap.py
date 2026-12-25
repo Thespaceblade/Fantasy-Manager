@@ -63,6 +63,28 @@ def win_probability(margin, player_games):
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
+def outlook(score_me, score_opp, mine_by_day, opp_by_day, player_games):
+    """Plain "how am I doing" read: projected final, likely range, and the lead after each day.
+
+    mine_by_day / opp_by_day: {period: projected points} for the days left. player_games: projected
+    starts left on both sides, which sets the spread. Today's projection is a full-game estimate, so
+    while games are in progress the points already scored tonight are counted twice.
+    """
+    lead, days = score_me - score_opp, {}
+    running = lead
+    for d in mine_by_day:
+        running += mine_by_day[d] - opp_by_day[d]
+        days[d] = {"me": round(mine_by_day[d]), "opponent": round(opp_by_day[d]), "leadAfter": round(running)}
+    p = win_probability(running, player_games)
+    spread = GAME_SD * math.sqrt(max(0, player_games))
+    verdict = ("in great shape" if p >= 0.9 else "comfortably ahead" if p >= 0.75 else "slightly ahead" if p >= 0.55
+               else "a toss-up" if p > 0.45 else "slightly behind" if p > 0.25 else "well behind")
+    return {"verdict": verdict, "leadNow": round(lead), "finalMe": round(score_me + sum(mine_by_day.values())),
+            "finalOpponent": round(score_opp + sum(opp_by_day.values())), "margin": round(running),
+            "winProbability": round(p, 3), "likelyRange": [round(running - spread), round(running + spread)],
+            "days": days}
+
+
 def recommended_adds(margins, remaining, days_left=None):
     """How many adds to use, from {adds: projected margin}. Follows the user's playbook:
 
@@ -196,9 +218,9 @@ def plan_moves(days, core, flex0, returning, candidates, day_value, max_adds, ro
 
 # ---------- network gathering ----------
 
-def simulate(days, core, flex0, returning, day_value, moves):
-    """Total lineup points for a fixed list of moves (same format plan_moves returns)."""
-    flex, total = set(flex0), 0.0
+def simulate_days(days, core, flex0, returning, day_value, moves):
+    """Lineup points per day for a fixed list of moves (same format plan_moves returns)."""
+    flex, out = set(flex0), {}
     for d in days:
         for m in moves:
             if m["period"] == d:
@@ -206,8 +228,13 @@ def simulate(days, core, flex0, returning, day_value, moves):
                     flex.discard(m["drop"])
                 if m.get("add"):
                     flex.add(m["add"])
-        total += day_value(frozenset(core) | flex | {p for p, s in returning.items() if d >= s}, d)
-    return total
+        out[d] = day_value(frozenset(core) | flex | {p for p, s in returning.items() if d >= s}, d)
+    return out
+
+
+def simulate(days, core, flex0, returning, day_value, moves):
+    """Total lineup points for a fixed list of moves."""
+    return sum(simulate_days(days, core, flex0, returning, day_value, moves).values())
 
 
 def alternatives(days, core, flex0, returning, day_value, moves, candidates, top=3):
@@ -466,6 +493,9 @@ def build(client, config, now=None):
                     "addUsedToday": added_today,
                     "irReturningThisWeek": {name(p): s for p, s in returning.items()},
                     "opponentAddsLast14Days": opp_adds},
+        "outlook": outlook(so_far_me, so_far_opp,
+                           simulate_days(days, core, droppable, returning, day_value, plans[0]["moves"]),
+                           opp_days, 2 * starts),
         "days": my_days,
         "scenarios": table,
         "recommendedAdds": pick,
@@ -483,6 +513,22 @@ def chance(p):
     return ">99%" if p > 0.99 else "<1%" if p < 0.01 else f"{p:.0%}"
 
 
+def outlook_lines(report):
+    o = report.get("outlook")
+    if not o:
+        return []
+    low, high = o["likelyRange"]
+    lines = ["## How you're doing", "",
+             f"**You're {o['verdict']}**: {o['leadNow']:+} now, projected final **{o['finalMe']} – {o['finalOpponent']}** "
+             f"({o['margin']:+}), win chance {chance(o['winProbability'])}. Two times in three the final margin "
+             f"lands between {low:+} and {high:+}. This assumes no more adds and full lineups on both sides.", "",
+             "| Date | Me | Opponent | Lead after |", "|---|---|---|---|"]
+    for d, v in o["days"].items():
+        when = (report["days"].get(d) or report["days"].get(str(d)) or {}).get("date", d)
+        lines.append(f"| {when} | {v['me']} | {v['opponent']} | {v['leadAfter']:+} |")
+    return lines + [""]
+
+
 def markdown(report):
     m = report["matchup"]
     lines = [f"# Matchup {m['period']} vs {m['opponent']} — roadmap ({report['generatedAt']})", "",
@@ -490,6 +536,7 @@ def markdown(report):
              f"Adds left: {m['addsRemaining']} (used {m['addsUsed']}). Open roster spots: {m['openRosterSpots']}. Today's add used: {'yes' if m.get('addUsedToday') else 'no'}. "
              f"IR due back: {m['irReturningThisWeek'] or 'none'}. "
              f"Opponent adds, last 14 days: {m['opponentAddsLast14Days']}.", "",
+             *outlook_lines(report),
              "## Scenarios", "", "| Adds | Me | Opponent | Margin | Win chance |", "|---|---|---|---|---|"]
     for s in report["scenarios"]:
         mark = " ← recommended" if s["adds"] == report["recommendedAdds"] else ""
