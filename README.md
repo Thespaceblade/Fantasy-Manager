@@ -1,4 +1,8 @@
-# Fantasy Manager
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/cover.jpg">
+  <source type="image/avif" srcset=".github/images/cover.avif">
+  <img src=".github/images/cover.webp" width="100%" alt="Fantasy Manager: your ESPN league, from the terminal or an AI agent">
+</picture>
 
 **[Overview and setup guide](https://thespaceblade.github.io/Fantasy-Manager/)** · this page is the full reference.
 
@@ -23,8 +27,6 @@ This is an unofficial integration with ESPN's website endpoints. These endpoints
 change. The original request flows were exercised on a live points league; generalized
 templates have additional offline tests and a live read/projection smoke test. That
 does not establish compatibility with every league type, lock setting, or season.
-
-<img src=".github/images/banner.png" width="100%" alt="Fantasy Manager tools">
 
 ## Install
 
