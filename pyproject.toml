@@ -15,7 +15,7 @@ dependencies = []
 mcp = ["mcp>=1.28,<2"]
 
 [project.urls]
-Homepage = "https://thespaceblade.github.io/Fantasy-Manager/"
+Homepage = "https://fantasy.jasonindata.com"
 Source = "https://github.com/Thespaceblade/Fantasy-Manager"
 
 [project.scripts]

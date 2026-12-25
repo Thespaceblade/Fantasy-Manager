@@ -4,7 +4,7 @@
   <img src=".github/images/cover.webp" width="100%" alt="Fantasy Manager: your ESPN league, from the terminal or an AI agent">
 </picture>
 
-**[Overview and setup guide](https://thespaceblade.github.io/Fantasy-Manager/)** · this page is the full reference.
+**[Overview and setup guide](https://fantasy.jasonindata.com)** · this page is the full reference.
 
 ESPN fantasy tools for the command line and AI agents:
 
