@@ -1,5 +1,6 @@
 import unittest
-from fantasy_manager.roadmap import (about_availability, alternatives, is_droppable, outlook, outlook_lines, simulate, markdown, plan_moves, recommended_adds,
+from datetime import date, datetime
+from fantasy_manager.roadmap import (about_availability, alternatives, is_droppable, outlook, outlook_lines, period_date, simulate, ET, markdown, plan_moves, recommended_adds,
                                                 streak, win_probability)
 
 # Toy league: roster limit 4. Core players 1 and 2; droppable 3; player 9 is on IR and back on day 3.
@@ -127,6 +128,16 @@ class RuleTests(unittest.TestCase):
         self.assertIn("How you're doing", text)
         self.assertIn("| 2026-12-22 | 100 | 200 | +139 |", text)
         self.assertEqual(outlook_lines({}), [])
+
+    def test_period_date_comes_from_games_not_the_clock(self):
+        tip = lambda *a: {"date": int(datetime(*a, tzinfo=ET).timestamp() * 1000)}
+        schedule = [{"proGamesByScoringPeriod": {"65": [tip(2026, 12, 23, 22)], "67": [tip(2026, 12, 25, 12)]}},
+                    {"proGamesByScoringPeriod": {"65": [tip(2026, 12, 23, 19)]}}]
+        clock = date(2026, 12, 25)                                      # 12:49am, ESPN still on period 66
+        self.assertEqual(period_date(66, schedule, clock), date(2026, 12, 24))   # a day with no games
+        self.assertEqual(period_date(67, schedule, clock), date(2026, 12, 25))
+        self.assertEqual(period_date(70, schedule, clock), date(2026, 12, 28))
+        self.assertEqual(period_date(66, [], clock), clock)
 
     def test_markdown_renders(self):
         report = {"generatedAt": "2026-12-14T12:00-05:00", "recommendedAdds": 1, "method": "m",

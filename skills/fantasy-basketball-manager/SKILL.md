@@ -74,7 +74,7 @@ range, and the projected lead after each remaining day. Lead every update to the
 when no move is needed.
 
 Run it on the first morning of the matchup (the roadmap) and again every morning (the
-refresh). Each day:
+refresh). Over MCP use `fantasy_plan`; while it returns `running`, call it again. Each day:
 
 1. Run `fbm plan`. Compare with yesterday's report: margin, recommended adds, today's step.
 2. Check sources ESPN does not have yet: the official NBA injury report and beat reporters

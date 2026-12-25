@@ -4,13 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fantasy-manager"
-version = "0.1.0"
+version = "0.2.0"
 description = "ESPN fantasy tools: a read-only reader for football and basketball leagues, and a full basketball manager"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.28,<2"]
+
+[project.urls]
+Homepage = "https://fantasy.jasonindata.com"
+Source = "https://github.com/Thespaceblade/Fantasy-Manager"
 
 [project.scripts]
 fantasy = "fantasy_manager.league:main"

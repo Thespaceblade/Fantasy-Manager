@@ -11,6 +11,7 @@ from .stream import plan as stream_plan
 from .transactions import fetch_topics, parse, summarize
 from .manager import period_days
 from datetime import datetime, timedelta
+from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 from .manager import Manager, counters
 
@@ -21,7 +22,7 @@ def load_config(path):
     try:
         config = json.loads(Path(path).read_text())
     except FileNotFoundError as exc:
-        raise ValueError("Run fbm configure --league-id ID --team-id ID --season YEAR first") from exc
+        raise ValueError("Set your team first: fbm configure \"YOUR ESPN TEAM PAGE LINK\"") from exc
     for k in ("leagueId", "teamId", "season"):
         if int(config[k]) <= 0:
             raise ValueError("Config values must be positive: " + k)
@@ -30,14 +31,25 @@ def load_config(path):
     return config
 
 
+def parse_team_url(url):
+    """League, team and season from an ESPN basketball team link."""
+    parts = urlparse(url)
+    if parts.hostname != "fantasy.espn.com" or not parts.path.startswith("/basketball/"):
+        raise ValueError("Paste your team page link from fantasy.espn.com/basketball")
+    query = parse_qs(parts.query)
+    return {name: int(query[key][0]) if query.get(key, [""])[0].isdigit() else None
+            for name, key in (("league_id", "leagueId"), ("team_id", "teamId"), ("season", "seasonId"))}
+
+
 def execute(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config", type=Path, default=CONFIG)
     sub = p.add_subparsers(dest="command", required=True)
     setup = sub.add_parser("configure", help="Save non-secret local league settings and install API operations")
-    setup.add_argument("--league-id", required=True, type=int)
-    setup.add_argument("--team-id", required=True, type=int)
-    setup.add_argument("--season", required=True, type=int, help="ESPN season-ending year, e.g. 2027 for 2026–27")
+    setup.add_argument("url", nargs="?", help="Your ESPN team page link, in quotes; fills in the options below")
+    setup.add_argument("--league-id", type=int)
+    setup.add_argument("--team-id", type=int)
+    setup.add_argument("--season", type=int, help="ESPN season-ending year, e.g. 2027 for 2026–27")
     sub.add_parser("install-operations", help="Install or update local API Anything operation templates")
     sub.add_parser("ops", help="List every operation and its arguments")
     call = sub.add_parser("call", help="Call a named operation (writes preview by default)")
@@ -73,6 +85,13 @@ def execute(argv=None):
     compare.add_argument("current", type=Path)
     args = p.parse_args(argv)
     if args.command == "configure":
+        if args.url:
+            for name, value in parse_team_url(args.url).items():
+                if getattr(args, name) is None:
+                    setattr(args, name, value)
+        missing = [f"--{n.replace('_', '-')}" for n in ("league_id", "team_id", "season") if getattr(args, n) is None]
+        if missing:
+            raise ValueError("Could not find " + ", ".join(missing) + "; pass it, or a team link that includes it")
         if min(args.league_id, args.team_id, args.season) <= 0:
             p.error("IDs and season must be positive")
         config = {"leagueId": str(args.league_id), "teamId": args.team_id, "season": args.season}
