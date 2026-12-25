@@ -1,7 +1,6 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/cover.jpg">
-  <source type="image/avif" srcset=".github/images/cover.avif">
-  <img src=".github/images/cover.webp" width="100%" alt="Fantasy Manager: your ESPN league, from the terminal or an AI agent">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-white.svg">
+  <img src="docs/banner-black.svg" width="520" alt="Fantasy Manager">
 </picture>
 
 **[Overview and setup guide](https://fantasy.jasonindata.com)** · this page is the full reference.
