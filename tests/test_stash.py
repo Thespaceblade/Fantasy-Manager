@@ -1,6 +1,6 @@
 from datetime import date
 import unittest
-from fantasy_basketball_manager.stash import assess, assess_own, first_to_drop, plan, value_per_game, lead_days
+from fantasy_manager.stash import assess, assess_own, first_to_drop, plan, value_per_game, lead_days
 
 TODAY = date(2026, 11, 17)
 END = date(2027, 4, 11)

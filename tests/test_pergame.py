@@ -1,5 +1,5 @@
 import unittest
-from fantasy_basketball_manager.pergame import (Params, game_logs, opponent_factors, predict, evaluate,
+from fantasy_manager.pergame import (Params, game_logs, opponent_factors, predict, evaluate,
                                                play_probability, PLAY_RATE_PLAYED_LAST, PLAY_RATE_MISSED_LAST,
                                                PLAY_RATE_MISSED_TWO, DAY_TO_DAY_CAP)
 

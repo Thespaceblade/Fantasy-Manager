@@ -4,13 +4,13 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 from urllib.parse import urlsplit
-from fantasy_basketball_manager.client import Client, templates
+from fantasy_manager.client import Client, templates
 
 
 class ClientTests(unittest.TestCase):
     def test_arguments_bound_to_requested_period_and_season(self):
         client = Client({"leagueId": "123", "teamId": 2, "season": 2028})
-        with patch("fantasy_basketball_manager.client.subprocess.run") as run:
+        with patch("fantasy_manager.client.subprocess.run") as run:
             run.return_value = SimpleNamespace(stdout='{"ok":true,"data":[]}', returncode=0)
             client.read("availablePlayers", scoringPeriodId=44)
         command = run.call_args.args[0]
@@ -59,7 +59,7 @@ class MCPTests(unittest.TestCase):
             from mcp.server.fastmcp import FastMCP
         except ImportError:
             self.skipTest("MCP optional extra not installed")
-        from fantasy_basketball_manager.mcp_server import create_server
+        from fantasy_manager.mcp_server import create_server
         for enabled in (False, True):
             tools = asyncio.run(create_server(allow_writes=enabled).list_tools())
             names = {t.name for t in tools}

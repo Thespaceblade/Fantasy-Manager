@@ -1,6 +1,6 @@
 import unittest
-from fantasy_basketball_manager.forecast import projected_rate, optimize, pergame_estimator
-from fantasy_basketball_manager.pergame import Params, PLAY_RATE_PLAYED_LAST, PLAY_RATE_MISSED_LAST
+from fantasy_manager.forecast import projected_rate, optimize, pergame_estimator
+from fantasy_manager.pergame import Params, PLAY_RATE_PLAYED_LAST, PLAY_RATE_MISSED_LAST
 
 
 def player(pid, points, slots):

@@ -69,6 +69,10 @@ the live score, adds left, open roster spots, IR returns, both teams' per-day pr
 news (flagged under 48 hours), last-5 hot/cold streaks with minutes, the opponent's recent
 adds, and a day-by-day pickup plan for every number of adds with a recommended count.
 
+The report opens with "How you're doing": a plain verdict, the projected final, win chance, likely
+range, and the projected lead after each remaining day. Lead every update to the user with it, even
+when no move is needed.
+
 Run it on the first morning of the matchup (the roadmap) and again every morning (the
 refresh). Each day:
 

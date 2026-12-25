@@ -1,5 +1,5 @@
 import unittest
-from fantasy_basketball_manager.roadmap import (about_availability, alternatives, is_droppable, simulate, markdown, plan_moves, recommended_adds,
+from fantasy_manager.roadmap import (about_availability, alternatives, is_droppable, outlook, outlook_lines, simulate, markdown, plan_moves, recommended_adds,
                                                 streak, win_probability)
 
 # Toy league: roster limit 4. Core players 1 and 2; droppable 3; player 9 is on IR and back on day 3.
@@ -113,6 +113,20 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(about_availability("Brunson is questionable for Monday's game (wrist)"))
         self.assertTrue(about_availability("Johnson (ankle) won't play Monday"))
         self.assertFalse(about_availability("Maxey racked up 29 points and three steals"))
+
+    def test_outlook_runs_the_lead_forward(self):
+        o = outlook(350, 111, {5: 100, 6: 50}, {5: 200, 6: 60}, 16)
+        self.assertEqual((o["leadNow"], o["finalMe"], o["finalOpponent"], o["margin"]), (239, 500, 371, 129))
+        self.assertEqual([v["leadAfter"] for v in o["days"].values()], [139, 129])
+        self.assertEqual(o["likelyRange"], [59, 199])              # +/- 17.5 * sqrt(16)
+        self.assertEqual(o["verdict"], "in great shape")
+        self.assertEqual(outlook(0, 0, {1: 10}, {1: 10}, 4)["verdict"], "a toss-up")
+        self.assertEqual(outlook(0, 100, {1: 10}, {1: 10}, 4)["verdict"], "well behind")
+        self.assertEqual(outlook(90, 80, {}, {}, 0)["winProbability"], 1.0)
+        text = "\n".join(outlook_lines({"outlook": o, "days": {5: {"date": "2026-12-22"}}}))
+        self.assertIn("How you're doing", text)
+        self.assertIn("| 2026-12-22 | 100 | 200 | +139 |", text)
+        self.assertEqual(outlook_lines({}), [])
 
     def test_markdown_renders(self):
         report = {"generatedAt": "2026-12-14T12:00-05:00", "recommendedAdds": 1, "method": "m",
