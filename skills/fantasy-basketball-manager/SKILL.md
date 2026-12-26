@@ -4,7 +4,7 @@ description: Manage ESPN fantasy basketball with live rosters, waiver-pool stats
 ---
 
 Use the installed `fbm` CLI or the Fantasy Basketball Manager MCP tools. Run `fbm ops`
-or `fantasy_operations` to discover calls. The repository README contains installation
+or `fantasy_operations` to discover calls. The documentation at https://fantasy.jasonindata.com contains installation
 and the complete argument reference. League, team, and season come from the local
 configuration; do not assume a particular user's IDs or dates.
 

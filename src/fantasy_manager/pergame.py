@@ -13,7 +13,7 @@ Only information from before the projected scoring period is used, so the same
 code can be backtested honestly against completed games.
 
 Default parameters were tuned on 2026-27 games from late October to early November
-and checked on later games (see README, "Per-game projections"). The opponent factor
+and checked on later games (see https://fantasy.jasonindata.com/#forecast). The opponent factor
 is off by default because it did not improve accuracy in that backtest.
 """
 from dataclasses import dataclass, asdict
