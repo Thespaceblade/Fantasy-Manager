@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fantasy Manager · JasonInData</title>
-<meta name="description" content="Setup and usage for Fantasy Manager, a command line tool and MCP server for ESPN fantasy leagues.">
+<meta name="description" content="Documentation for Fantasy Manager, a command line tool and MCP server for ESPN fantasy leagues.">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="apple-touch-icon" href="/icon.png">
 <meta property="og:title" content="Fantasy Manager">
@@ -26,9 +26,20 @@ pre code{padding:0}
 .table{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;vertical-align:top;padding:.4rem .75rem .4rem 0;border-bottom:1px solid #ddd}
-td:first-child{min-width:11rem}
+td:first-child{min-width:9rem;overflow-wrap:anywhere}
 h3{margin:1.75rem 0 .5rem;font-size:1rem}
 blockquote{margin:0;padding:.1rem 1rem;border-left:3px solid #ddd}
+.content{min-width:0}
+h2,h3{scroll-margin-top:calc(var(--jid-bar-h,26px) + 1rem)}
+nav ul{list-style:none;margin:0 0 2rem;padding:0;columns:2}
+nav li{margin:0 0 .3rem}
+@media (min-width:64rem){
+.page{display:grid;grid-template-columns:12rem minmax(0,46rem);column-gap:3rem;max-width:61rem}
+h1,.content{grid-column:2}
+nav{grid-column:1;grid-row:1/3}
+.page{grid-template-rows:auto 1fr}
+nav ul{columns:1;position:sticky;top:calc(var(--jid-bar-h,26px) + 1.5rem);font-size:.95rem}
+}
 footer{margin-top:3rem;color:#555}
 </style>
 </head>
@@ -36,21 +47,29 @@ footer{margin-top:3rem;color:#555}
 <jid-bar project="fantasy-manager" name="Fantasy Manager" style="display:block;min-height:26px"></jid-bar>
 <script src="https://www.jasonindata.com/brand/jid-bar.js" defer></script>
 <div class="page">
-<main>
 <h1><img src="banner-black.svg" width="1178" height="224" alt="Fantasy Manager"></h1>
-<p>A command line tool and MCP server for ESPN fantasy leagues. It forecasts your basketball matchup, suggests pickups and previews roster changes. It can also read football leagues.</p>
-<p>This page covers the basics. The <a href="https://github.com/Thespaceblade/Fantasy-Manager#readme">README</a> is the full reference.</p>
-
 <nav aria-label="Contents">
 <ul>
 <li><a href="#examples">Example questions</a></li>
 <li><a href="#setup">Setup</a></li>
-<li><a href="#commands">Commands</a></li>
-<li><a href="#mcp">MCP tools</a></li>
+<li><a href="#assistant">Connect an assistant</a></li>
+<li><a href="#weekly">Plan your week</a></li>
+<li><a href="#pickups">Find pickups</a></li>
+<li><a href="#changes">Change your roster</a></li>
+<li><a href="#projections">Projections and what-ifs</a></li>
 <li><a href="#forecast">How the forecast works</a></li>
+<li><a href="#leagues">Read any league</a></li>
+<li><a href="#commands">Command reference</a></li>
+<li><a href="#mcp">MCP tools</a></li>
+<li><a href="#privacy">Privacy and your login</a></li>
+<li><a href="#trouble">Troubleshooting</a></li>
 <li><a href="#limits">Limits</a></li>
+<li><a href="#develop">Work on the code</a></li>
 </ul>
 </nav>
+<div class="content">
+<main>
+<p>A command line tool and MCP server for ESPN fantasy leagues. It forecasts your basketball matchup, suggests pickups and previews roster changes. It can also read football leagues.</p>
 
 <h2 id="examples">Example questions</h2>
 <p>Connect it to an AI assistant and ask in plain English. These answers use made-up teams, players and numbers. Yours will be worded differently.</p>
@@ -85,42 +104,262 @@ footer{margin-top:3rem;color:#555}
 <blockquote>
 <p>Here's the preview: add Player A, drop Player B, effective Friday. Nothing has been sent. Should I go ahead?</p>
 </blockquote>
-<p>Sending changes is off by default. See <a href="#mcp">MCP tools</a> to turn it on.</p>
+<p>Sending changes is off by default. See <a href="#writes">Let it make changes</a> to turn it on.</p>
 
 <h2 id="setup">Setup</h2>
 <p>You need Python 3.10+, <a href="https://pipx.pypa.io/">pipx</a>, Node.js 22.13+, Chrome and an ESPN account in the league.</p>
 <ol>
 <li><p>Install it.</p>
-<pre tabindex="0"><code>pipx install "fantasy-manager[mcp] @ git+https://github.com/Thespaceblade/Fantasy-Manager.git"</code></pre></li>
+<pre tabindex="0"><code>pipx install "fantasy-manager[mcp] @ git+https://github.com/Thespaceblade/Fantasy-Manager.git"</code></pre>
+</li>
 <li><p>Open your team page on ESPN, copy the address and paste it here. Keep the quotes.</p>
-<pre tabindex="0"><code>fbm configure "https://fantasy.espn.com/basketball/team?leagueId=123&amp;teamId=4&amp;seasonId=2027"</code></pre></li>
-<li><p>Sign in to ESPN in the window that opens, then close it. Your login stays on your computer.</p>
-<pre tabindex="0"><code>npx -y api-anything@0.4.0 login fantasy-basketball-manager --window</code></pre></li>
-<li><p>Optional: connect it to Claude Code. Other MCP apps can run <code>fbm-mcp</code>.</p>
-<pre tabindex="0"><code>claude mcp add fantasy -- fbm-mcp</code></pre></li>
+<pre tabindex="0"><code>fbm configure "https://fantasy.espn.com/basketball/team?leagueId=123&amp;teamId=4&amp;seasonId=2027"</code></pre>
+</li>
+<li><p>Sign in to ESPN in the window that opens, then close it. Being signed in on another browser tab doesn't count.</p>
+<pre tabindex="0"><code>npx -y api-anything@0.4.0 login fantasy-basketball-manager --window</code></pre>
+</li>
+<li><p>Check that it works. You should see your roster and pickups left.</p>
+<pre tabindex="0"><code>fbm status</code></pre>
+</li>
 </ol>
+<p>If your link is missing the team or season, enter them yourself. The season is the year it ends, so 2026–27 is 2027.</p>
+<pre tabindex="0"><code>fbm configure --league-id 123 --team-id 4 --season 2027</code></pre>
 
-<h2 id="commands">Commands</h2>
+<h3 id="teams">More than one team</h3>
+<p>Give each extra team its own settings file. <code>--config</code> goes before the command.</p>
+<pre tabindex="0"><code>fbm --config ~/.config/fantasy-basketball-manager/team2.json configure "TEAM_LINK"
+fbm --config ~/.config/fantasy-basketball-manager/team2.json status</code></pre>
+
+<h3 id="update">Update</h3>
+<p>Run the install command again with <code>--force</code>, then refresh the saved ESPN calls.</p>
+<pre tabindex="0"><code>pipx install --force "fantasy-manager[mcp] @ git+https://github.com/Thespaceblade/Fantasy-Manager.git"
+fbm install-operations</code></pre>
+
+<h2 id="assistant">Connect an assistant</h2>
+<p>The MCP server lets an AI assistant use these tools for you.</p>
+<h3>Claude Code</h3>
+<pre tabindex="0"><code>claude mcp add fantasy -- fbm-mcp</code></pre>
+
+<h3>Other MCP apps</h3>
+<p>Add this to the app's MCP settings. Run <code>which fbm-mcp</code> to get the full path.</p>
+<pre tabindex="0"><code>{
+  "mcpServers": {
+    "fantasy": {
+      "command": "/full/path/to/fbm-mcp",
+      "args": []
+    }
+  }
+}</code></pre>
+
+<h3 id="writes">Let it make changes</h3>
+<p>By default, an assistant can only read your league and preview changes. To let it send them, start the server with <code>--allow-writes</code>.</p>
+<pre tabindex="0"><code>claude mcp add fantasy -- fbm-mcp --allow-writes</code></pre>
+
+<p>If you already added the server, run <code>claude mcp remove fantasy</code> first. This only makes sending possible. Your assistant's own approval settings decide whether it asks you first.</p>
+<h3>Agent skill</h3>
+<p>The repo also has a <a href="https://github.com/Thespaceblade/Fantasy-Manager/tree/main/skills/fantasy-basketball-manager">skill</a> that teaches an agent how to use the tools. Copy that folder into your agent's skills folder.</p>
+
+<h2 id="weekly">Plan your week</h2>
+<p>Start here. This saves a report you can open in any text editor. It can take several minutes.</p>
+<pre tabindex="0"><code>fbm plan --output-dir data</code></pre>
+
+<p>The report includes:</p>
+<ul>
+<li>The score, projected final and your win chance</li>
+<li>A day-by-day forecast for both teams</li>
+<li>Which pickups to make on which day, who to drop, and the next-best options</li>
+<li>Injuries, expected return dates, news, and hot or cold players</li>
+</ul>
+<p>It never changes your team. Run it again each day, because injuries and minutes change.</p>
+<h3>How it decides how many pickups to use</h3>
+<p>These are the most it holds back. It holds fewer late in the matchup, when saved pickups would go unused.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Projected margin</th><th scope="col">What it recommends</th></tr></thead>
+<tbody>
+<tr><td>Ahead by 150 or more</td><td>No pickups</td></tr>
+<tr><td>100 to 150 with pickups</td><td>Keep up to 3 for injuries</td></tr>
+<tr><td>50 to 100 with pickups</td><td>Keep up to 2 for injuries</td></tr>
+<tr><td>Closer than that, or behind</td><td>Use as many as help</td></tr>
+</tbody></table></div>
+
+<p>It plans at most one pickup a day. It won't suggest dropping a player who is doing well unless the new player is about as good.</p>
+
+<h2 id="pickups">Find pickups</h2>
+<p>This ranks add and drop pairs by how many points they add to your starting lineup for the rest of the matchup.</p>
+<pre tabindex="0"><code>fbm stream
+fbm stream --from-period 26      # count from a later day
+fbm stream --keep 111 222        # never suggest dropping these players</code></pre>
+
+<ul>
+<li>A pickup only helps if they would start. An average player on a quiet day can beat a better one who would sit on your bench.</li>
+<li>It skips pairs where you would drop a clearly better player. Use <code>--allow-downgrade</code> to include them.</li>
+<li>Add a player before their game starts, and drop a player after theirs ends.</li>
+<li>Run it again after each move, because every pair is scored on its own.</li>
+</ul>
+<h3 id="stash">Injured players</h3>
+<pre tabindex="0"><code>fbm stash</code></pre>
+
+<p>This shows when to pick up injured free agents, using ESPN's estimated return dates. It skips anyone who isn't at least 5 points a game better than a typical healthy free agent. Return dates move often, so check again before you act.</p>
+<h3 id="transactions">What other teams are doing</h3>
+<pre tabindex="0"><code>fbm transactions --days 30
+fbm transactions --days 7 --team 3</code></pre>
+
+<p>This lists adds and drops, newest first.</p>
+
+<h2 id="changes">Change your roster</h2>
+<p>Every change is a preview until you add <code>--apply</code>. Run it once without it, read the preview, then run it again with it.</p>
+<h3>Add and drop</h3>
+<pre tabindex="0"><code>fbm call addDropFreeAgent playerId=111 dropPlayerId=222
+fbm call addDropFreeAgent playerId=111 dropPlayerId=222 --apply</code></pre>
+
+<p>If you have an open roster spot, you can add without dropping anyone.</p>
+<pre tabindex="0"><code>fbm call addFreeAgent playerId=111</code></pre>
+
+<p>New players go to your bench, so set your lineup afterward.</p>
+<h3>Set your lineup</h3>
+<p>This runs ESPN's Quick Lineup for the rest of the matchup, then checks each day.</p>
+<pre tabindex="0"><code>fbm call quickLineupRestOfMatchup
+fbm call quickLineupRestOfMatchup --apply</code></pre>
+
+<p>To swap two players, give both players and the slots they are in now.</p>
+<pre tabindex="0"><code>fbm call swapCurrentLineup playerA=111 playerB=222 slotA=12 slotB=11
+fbm call swapFutureLineup playerA=111 playerB=222 slotA=12 slotB=11 scoringPeriodId=70</code></pre>
+
+<p>Slot numbers: PG 0, SG 1, SF 2, PF 3, C 4, G 5, F 6, UTIL 11, bench 12, IR 13.</p>
+<h3 id="ids">Find player and day numbers</h3>
+<p><code>fbm call lineup</code> lists your players with their IDs and slots. <code>fbm call availablePlayers</code> does the same for free agents. A scoring period is ESPN's number for one day of the season, not a date. <code>fbm status</code> shows today's.</p>
+<h3 id="safety">What happens when you apply</h3>
+<ul>
+<li>It checks your roster, pickup limit and player locks first, and stops if something is wrong.</li>
+<li>It sends the change once and never retries on its own.</li>
+<li>It reads your team back to confirm, and keeps a log on your computer.</li>
+</ul>
+<h3>What it can't do</h3>
+<p>Trades, waiver claims, bids, moves to or from IR, and drops without an add. Do those on ESPN.</p>
+
+<h2 id="projections">Projections and what-ifs</h2>
+<p>This projects each day for both teams. Save it to compare later.</p>
+<pre tabindex="0"><code>mkdir -p data
+fbm project --output data/monday.json
+fbm project --output data/today.json
+fbm compare data/monday.json data/today.json</code></pre>
+
+<h3>What if someone sits out?</h3>
+<pre tabindex="0"><code>fbm project --exclude 111 222</code></pre>
+
+<h3>Use your own minutes</h3>
+<p>If you know how much someone will play, put it in a file. It only applies to games on that date.</p>
+<pre tabindex="0"><code>{
+  "date": "2027-01-15",
+  "players": {"111": 30, "222": 24}
+}</code></pre>
+<pre tabindex="0"><code>fbm project --minutes data/minutes.json</code></pre>
+
+<p><code>fbm stream</code> accepts the same file.</p>
+<h3>Test the forecast on your league</h3>
+<pre tabindex="0"><code>fbm backtest --from-period 19 --to-period 24</code></pre>
+
+<p>This compares the forecast with what players really scored, next to ESPN's preseason forecast and a plain season average.</p>
+
+<h2 id="forecast">How the forecast works</h2>
+<p>Each game is projected as minutes times fantasy points per minute, using your league's scoring.</p>
+<ul>
+<li><strong>Points per minute</strong> come from this season's games, with recent ones counting more, blended with ESPN's preseason forecast.</li>
+<li><strong>Minutes</strong> come from recent games, or from your own file.</li>
+<li><strong>Your lineup</strong> is the best legal one for each day. Players listed as out are left out, and everyone else counts by their chance of playing.</li>
+</ul>
+<div class="table"><table>
+<thead><tr><th scope="col">Recent games</th><th scope="col">Chance of playing the next one</th></tr></thead>
+<tbody>
+<tr><td>Played the last game</td><td>93%</td></tr>
+<tr><td>Missed the last game, played the one before</td><td>54%</td></tr>
+<tr><td>Missed two or more in a row</td><td>27%</td></tr>
+<tr><td>Listed day-to-day</td><td>60% at most</td></tr>
+</tbody></table></div>
+
+<h3>Win chance</h3>
+<p>The win chance depends on the projected margin and how many player games are left, because more games mean more can change. Over 60 four-day stretches in one league, projected margins missed by about 100 points. The win chance is set to match that. Treat it as rough odds.</p>
+<h3>Accuracy</h3>
+<p>This is the average miss per player game, on 715 games from Nov 7–12, 2026.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Average miss</th><th scope="col">Bias</th></tr></thead>
+<tbody>
+<tr><td>This forecast</td><td>10.1 points</td><td>0.6 too high</td></tr>
+<tr><td>Season average</td><td>10.2 points</td><td>0.4 too low</td></tr>
+<tr><td>ESPN's preseason forecast</td><td>11.2 points</td><td>3.3 too high</td></tr>
+</tbody></table></div>
+
+<p>For a single game, it is about as accurate as a season average. When the forecast was given each player's real minutes, the miss fell to 8.5, so good minutes information helps most.</p>
+
+<h2 id="leagues">Read any league</h2>
+<p>The <code>fantasy</code> command reads any ESPN football or basketball league: rules, standings, matchup, rosters, projections and best available players. It never changes anything.</p>
+<pre tabindex="0"><code>fantasy report --sport ffl --league 123 --season 2026       # football
+fantasy report --sport fba --league 123 --season 2027       # basketball
+fantasy accuracy --sport ffl --league 123 --season 2026     # projections vs results</code></pre>
+
+<h3 id="private">Private leagues</h3>
+<p>This command uses its own login, separate from the one in Setup. Save your ESPN cookies in <code>~/.config/espn/credentials.env</code>:</p>
+<pre tabindex="0"><code>ESPN_S2=...
+ESPN_SWID={...}</code></pre>
+
+<p>Both are in your browser's cookies for espn.com, named <code>espn_s2</code> and <code>SWID</code>. Then make the file readable only by you:</p>
+<pre tabindex="0"><code>chmod 600 ~/.config/espn/credentials.env</code></pre>
+
+<p>You can also save defaults there, such as <code>FFL_LEAGUE_ID</code>, <code>FFL_TEAM_ID</code> and <code>FFL_SEASON</code>. Use <code>FBA_</code> for basketball.</p>
+<p>ESPN doesn't publish daily basketball projections. Basketball reports show the projected season average instead, and <code>accuracy</code> only works for football.</p>
+
+<h2 id="commands">Command reference</h2>
+<p>Add <code>--help</code> to any command for its options. Most print JSON.</p>
 <div class="table"><table>
 <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><code>fbm plan --output-dir data</code></td><td>Saves a weekly report: win chance, day-by-day forecast, pickups, injuries and player form. Can take several minutes.</td></tr>
-<tr><td><code>fbm status</code></td><td>Shows your roster, matchup status and pickups left.</td></tr>
-<tr><td><code>fbm project</code></td><td>Projects each day of the matchup.</td></tr>
-<tr><td><code>fbm stream</code></td><td>Ranks add and drop pairs for this matchup.</td></tr>
-<tr><td><code>fbm stash</code></td><td>Shows when to pick up injured free agents.</td></tr>
-<tr><td><code>fbm transactions</code></td><td>Lists recent adds and drops for every team.</td></tr>
-<tr><td><code>fbm backtest</code></td><td>Checks the forecast against completed games.</td></tr>
-<tr><td><code>fantasy report --sport ffl --league ID</code></td><td>Reads any ESPN football league. Use <code>fba</code> for basketball. See the <a href="https://github.com/Thespaceblade/Fantasy-Manager#any-league-football-and-basketball">README</a> for options.</td></tr>
+<tr><td><code>fbm configure</code></td><td>Saves your league, team and season</td></tr>
+<tr><td><code>fbm install-operations</code></td><td>Refreshes the saved ESPN calls after an update</td></tr>
+<tr><td><code>fbm status</code></td><td>Your roster, matchup status and pickups left</td></tr>
+<tr><td><code>fbm plan</code></td><td><a href="#weekly">Weekly report</a></td></tr>
+<tr><td><code>fbm project</code></td><td><a href="#projections">Daily projections</a></td></tr>
+<tr><td><code>fbm compare</code></td><td>Compares two saved projections</td></tr>
+<tr><td><code>fbm stream</code></td><td><a href="#pickups">Ranks pickups</a></td></tr>
+<tr><td><code>fbm stash</code></td><td><a href="#stash">Injured players worth holding</a></td></tr>
+<tr><td><code>fbm transactions</code></td><td><a href="#transactions">Recent adds and drops</a></td></tr>
+<tr><td><code>fbm backtest</code></td><td>Tests the forecast on finished games</td></tr>
+<tr><td><code>fbm ops</code></td><td>Lists every ESPN call</td></tr>
+<tr><td><code>fbm call NAME</code></td><td>Runs one <a href="#calls">ESPN call</a></td></tr>
+<tr><td><code>fbm-mcp</code></td><td>Starts the <a href="#assistant">MCP server</a></td></tr>
+<tr><td><code>fantasy report</code></td><td><a href="#leagues">Reads any league</a></td></tr>
+<tr><td><code>fantasy accuracy</code></td><td>Checks ESPN's football projections against results</td></tr>
 </tbody></table></div>
-<p>Roster changes go through <code>fbm call</code> and are previews until you add <code>--apply</code>. It never sends trades.</p>
+
+<h3 id="calls">ESPN calls</h3>
+<p>Run these with <code>fbm call NAME key=value</code>. Your league, team and season are filled in. Without <code>scoringPeriodId</code>, a call uses today.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Name</th><th scope="col">What it returns or does</th></tr></thead>
+<tbody>
+<tr><td><code>league</code></td><td>Teams, records and move counts</td></tr>
+<tr><td><code>leagueSnapshot</code></td><td>Everything for the season: rosters, scoring rules, schedule</td></tr>
+<tr><td><code>matchups</code></td><td>Current scores and daily points</td></tr>
+<tr><td><code>seasonMatchups</code></td><td>The full season schedule and scores</td></tr>
+<tr><td><code>lineup</code></td><td>Your roster and slots for a day<br>Options: <code>scoringPeriodId</code></td></tr>
+<tr><td><code>availablePlayers</code></td><td>Free agents and waiver players with their stats<br>Options: <code>scoringPeriodId</code>, <code>offset</code></td></tr>
+<tr><td><code>draft</code></td><td>Draft picks</td></tr>
+<tr><td><code>leagueActivity</code></td><td>League activity between two times, in Unix milliseconds. Up to 200 topics at a time.<br>Options: <code>startMs</code>, <code>endMs</code>, <code>offset</code></td></tr>
+<tr><td><code>nbaSchedule</code></td><td>NBA games by scoring period</td></tr>
+<tr><td><code>seasonCalendar</code></td><td>Which days belong to each matchup</td></tr>
+<tr><td><code>quickLineupRestOfMatchup</code></td><td><strong>Change:</strong> sets your lineup for the rest of the matchup<br>Options: <code>scoringPeriodId</code></td></tr>
+<tr><td><code>swapCurrentLineup</code></td><td><strong>Change:</strong> swaps two players today<br>Options: <code>playerA</code>, <code>playerB</code>, <code>slotA</code>, <code>slotB</code></td></tr>
+<tr><td><code>swapFutureLineup</code></td><td><strong>Change:</strong> swaps two players later this matchup<br>Options: same as above, plus <code>scoringPeriodId</code></td></tr>
+<tr><td><code>addFreeAgent</code></td><td><strong>Change:</strong> adds a player to an open spot<br>Options: <code>playerId</code></td></tr>
+<tr><td><code>addDropFreeAgent</code></td><td><strong>Change:</strong> adds one player and drops another<br>Options: <code>playerId</code>, <code>dropPlayerId</code></td></tr>
+</tbody></table></div>
+
+<p>In player stats, <code>statSourceId</code> 0 means actual and 1 means projected.</p>
 
 <h2 id="mcp">MCP tools</h2>
 <p>Your assistant picks the right tool from your question.</p>
 <div class="table"><table>
 <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><code>fantasy_plan</code></td><td>Win chance, day-by-day forecast and pickup plan</td></tr>
+<tr><td><code>fantasy_plan</code></td><td>Win chance, day-by-day forecast and pickup plan. It runs in the background, so the assistant may check back a few times.</td></tr>
 <tr><td><code>fantasy_status</code></td><td>Your roster, matchup status and pickups left</td></tr>
 <tr><td><code>fantasy_project</code></td><td>Daily projections, with optional “what if they sit?” scenarios</td></tr>
 <tr><td><code>fantasy_stream</code></td><td>Best add and drop pairs for this matchup</td></tr>
@@ -133,24 +372,51 @@ footer{margin-top:3rem;color:#555}
 <tr><td><code>fantasy_apply</code></td><td>Sends a change once. Only available if you start the server with <code>--allow-writes</code>.</td></tr>
 </tbody></table></div>
 
-<h2 id="forecast">How the forecast works</h2>
-<p>Each player's projection is weighted by their chance of playing. The win chance depends on the projected margin and how many player games are left, because more games mean more can change.</p>
-<p>On 715 player games from Nov 7–12, 2026, the average miss was 10.1 fantasy points per game. A plain season average missed by 10.2, and ESPN's preseason forecast by 11.2. So for a single game, it is about as accurate as a season average.</p>
-<p>Over 60 four-day stretches in one league, projected margins missed by about 100 points. The win chance is set to match that.</p>
+<h2 id="privacy">Privacy and your login</h2>
+<ul>
+<li>Your ESPN login stays on your computer and is only sent to ESPN. There is no Fantasy Manager server.</li>
+<li>If you connect an AI assistant, your league data goes to that assistant's provider as part of the chat.</li>
+<li>Your ESPN session gives access to your account. Never share it, post it in an issue or commit it.</li>
+<li>Settings and the log of changes are in <code>~/.config/fantasy-basketball-manager/</code>.</li>
+</ul>
+
+<h2 id="trouble">Troubleshooting</h2>
+<h3>It says I'm not logged in</h3>
+<p>Run the sign-in command from <a href="#setup">Setup</a> again. Sign in inside that window, then close it so the login is saved.</p>
+<h3>It blocked my move</h3>
+<p>Usually your roster is full, a player is locked or on waivers, or an IR player is no longer eligible. The message says which. Fix it on ESPN, then try again.</p>
+<h3>I'm not sure my move went through</h3>
+<p>Don't send it again. Run <code>fbm call lineup</code> or check ESPN first.</p>
+<h3>Quick Lineup left someone on my bench</h3>
+<p>That can be right when more players have games than you have spots. Check the days it flags.</p>
+<h3>Something worked before and now fails</h3>
+<p>ESPN may have changed its site. <a href="#update">Update</a>, and if it still fails, <a href="https://github.com/Thespaceblade/Fantasy-Manager/issues">report it</a> without including your login.</p>
 
 <h2 id="limits">Limits</h2>
 <ul>
 <li>ESPN has no public fantasy API. This uses the same web addresses as ESPN's site, which can change without warning.</li>
 <li>Forecasts and pickup plans only support points leagues, not category leagues.</li>
+<li>The weekly plan assumes 13 roster spots, not counting IR.</li>
 <li>Football is read-only.</li>
+<li>Seasons before 2018 aren't supported.</li>
 <li>Live use so far covers two 10-team leagues, one for each sport.</li>
-<li>Your ESPN session gives access to your account. Never share it or commit it to a repository.</li>
 </ul>
+
+<h2 id="develop">Work on the code</h2>
+<pre tabindex="0"><code>git clone https://github.com/Thespaceblade/Fantasy-Manager.git
+cd Fantasy-Manager
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[mcp]'
+python -m unittest discover -s tests</code></pre>
+
+<p>The tests use made-up data and never touch your league. Don't commit logins, league exports or anything in <code>data/</code>.</p>
 </main>
 <footer>
 <p><a href="https://github.com/Thespaceblade/Fantasy-Manager">GitHub</a> · <a href="https://github.com/Thespaceblade/Fantasy-Manager/issues">Report a problem</a> · <a href="https://github.com/Thespaceblade/Fantasy-Manager/blob/main/LICENSE">MIT License</a></p>
 <p>Not affiliated with ESPN or the NBA.</p>
 </footer>
+</div>
 </div>
 </body>
 </html>
