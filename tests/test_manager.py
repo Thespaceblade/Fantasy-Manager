@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from fantasy_manager.manager import Manager, counters, period_days
+from fantasy_manager.manager import Manager, counters, next_matchup_days, period_days
 
 
 def entry(pid, slot=11, status="ACTIVE"):
@@ -155,6 +155,28 @@ class ManagerTests(unittest.TestCase):
     def test_past_period_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "today or later"):
             self.manager.write("quickLineupRestOfMatchup", {"scoringPeriodId": 9}, apply=True)
+
+    def test_only_future_lineup_swaps_reach_the_next_matchup(self):
+        self.client.snapshot["settings"]["scheduleSettings"]["matchupPeriods"]["3"] = [3]
+        self.client.calendar["segments"][0]["periodTypes"][0]["periods"].append(
+            {"id": 3, "scoringPeriodStart": 12, "scoringPeriodEnd": 13})
+        self.assertEqual(next_matchup_days(self.client.snapshot, self.client.calendar), [12, 13])
+        swap = {"playerA": 100, "slotA": 11, "playerB": 200, "slotB": 12}
+
+        def call(operation, apply=False, **args):
+            url = "https://lm-api-writes.fantasy.espn.com/apis/v3/games/fba/seasons/2027/segments/0/leagues/123/transactions/"
+            items = [{"playerId": 100, "type": "LINEUP", "fromLineupSlotId": 11, "toLineupSlotId": 12},
+                     {"playerId": 200, "type": "LINEUP", "fromLineupSlotId": 12, "toLineupSlotId": 11}]
+            return {"dry": True, "request": {"method": "POST", "url": url, "body": json.dumps(
+                {"teamId": 1, "scoringPeriodId": args["scoringPeriodId"], "executionType": "EXECUTE",
+                 "type": "FUTURE_ROSTER", "items": items})}}
+        self.client.call = call
+        self.assertTrue(self.manager.write("swapFutureLineup", {**swap, "scoringPeriodId": 12})["dry"])
+        for operation, args in (("swapFutureLineup", {**swap, "scoringPeriodId": 14}),
+                                ("quickLineupRestOfMatchup", {"scoringPeriodId": 12}),
+                                ("addDropFreeAgent", {**self.args, "scoringPeriodId": 12})):
+            with self.assertRaisesRegex(ValueError, "today or later"):
+                self.manager.write(operation, args)
 
     def test_calendar_groups_multiweek_playoffs(self):
         self.client.snapshot["settings"]["scheduleSettings"]["matchupPeriods"]["2"] = [2, 3]

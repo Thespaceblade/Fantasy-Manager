@@ -64,6 +64,24 @@ def period_days(snapshot, period, calendar):
     raise ValueError("Scoring period is missing from ESPN's league/season calendar")
 
 
+def next_matchup_days(snapshot, calendar):
+    """Scoring periods of the matchup after the current one, or [] at the end of the season."""
+    last = max(period_days(snapshot, snapshot["scoringPeriodId"], calendar))
+    try:
+        return period_days(snapshot, last + 1, calendar)
+    except ValueError:
+        return []
+
+
+def matchup_limit(snapshot, days, schedule=None):
+    """Pickups allowed over a matchup's `days`, or -1 when unlimited (see `counters`)."""
+    settings = snapshot["settings"]["acquisitionSettings"]
+    maximum = settings.get("matchupAcquisitionLimit", -1)
+    if maximum >= 0 and settings.get("matchupLimitPerScoringPeriod"):
+        maximum *= len(game_days(days, schedule) if schedule is not None else days)
+    return maximum
+
+
 def game_days(days, schedule):
     """Days on which at least one NBA game is scheduled."""
     played = {int(d) for team in schedule for d, games in team.get("proGamesByScoringPeriod", {}).items() if games}
@@ -84,10 +102,7 @@ def counters(snapshot, team_id, calendar, schedule=None):
     # ESPN omits the current matchup's key until the first acquisition of the week, so a
     # present totals map without this matchup means zero used. A missing map stays unknown.
     used = None if totals is None else totals.get(str(matchup), 0)
-    maximum = settings.get("matchupAcquisitionLimit", -1)
-    if maximum >= 0 and settings.get("matchupLimitPerScoringPeriod"):
-        days = period_days(snapshot, snapshot["scoringPeriodId"], calendar)
-        maximum *= len(game_days(days, schedule) if schedule is not None else days)
+    maximum = matchup_limit(snapshot, period_days(snapshot, snapshot["scoringPeriodId"], calendar), schedule)
     return {"matchupUsed": used, "matchupLimit": maximum,
             "matchupRemaining": None if maximum < 0 or used is None else max(0, maximum-used),
             "seasonUsed": counter.get("acquisitions"),
@@ -134,8 +149,12 @@ class Manager:
         period = args.get("scoringPeriodId")
         if period is None:
             period = args["scoringPeriodId"] = current
-        if period < current or period not in period_days(snapshot, current, calendar):
-            raise ValueError("Writes must target the current matchup, today or later")
+        allowed = period_days(snapshot, current, calendar)
+        if operation == "swapFutureLineup":     # a lineup can be set early; nothing else can
+            allowed = allowed + next_matchup_days(snapshot, calendar)
+        if period < current or period not in allowed:
+            raise ValueError("Writes must target the current matchup, today or later "
+                             "(swapFutureLineup can also target the next matchup)")
         if operation in ("addFreeAgent", "addDropFreeAgent") and period != current:
             raise ValueError("Acquisitions must use the live current scoring period")
         roster = lineup_entries(self.client.read("lineup", scoringPeriodId=period), self.team_id)

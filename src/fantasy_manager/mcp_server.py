@@ -40,7 +40,7 @@ class BackgroundPlan:
         thread.join(self.wait)
         if thread.is_alive():
             return {"status": "running", "secondsSoFar": round(self.clock() - self.started),
-                    "next": "Call fantasy_plan again in a minute or two, without refresh."}
+                    "next": "Call fantasy_plan again in a minute or two with the same next_week, without refresh."}
         with self.lock:
             if self.error is not None:
                 error, self.error = self.error, None  # the next call tries again
@@ -60,9 +60,9 @@ def league_text(*argv):
     return out.getvalue()
 
 
-def plan_text(prefix):
+def plan_text(prefix, *extra):
     from .roadmap import markdown
-    return markdown(execute([*prefix, "plan"]))
+    return markdown(execute([*prefix, "plan", *extra]))
 
 
 def create_server(config_path=CONFIG, allow_writes=False):
@@ -70,6 +70,7 @@ def create_server(config_path=CONFIG, allow_writes=False):
     server = FastMCP("Fantasy Basketball Manager")
     prefix = ["--config", str(config_path)]
     roadmap = BackgroundPlan(lambda: plan_text(prefix))
+    next_roadmap = BackgroundPlan(lambda: plan_text(prefix, "--next-week"))
 
     @server.tool()
     def fantasy_operations() -> list:
@@ -121,13 +122,14 @@ def create_server(config_path=CONFIG, allow_writes=False):
         return execute([*prefix, "stash", "--top", str(top)])
 
     @server.tool()
-    def fantasy_plan(refresh: bool = False) -> dict:
+    def fantasy_plan(refresh: bool = False, next_week: bool = False) -> dict:
         """Weekly roadmap: win chance, projected lead by day, injuries, streaks and a day-by-day pickup plan.
 
         Read-only. Building it can take several minutes: while status is "running", call again
-        without refresh. A finished roadmap is reused for 30 minutes unless refresh is true.
+        without refresh. A finished roadmap is reused for 30 minutes unless refresh is true: ask for a
+        refresh while games are in progress. next_week plans the next matchup from today's rosters.
         """
-        return roadmap.get(refresh)
+        return (next_roadmap if next_week else roadmap).get(refresh)
 
     @server.tool()
     def fantasy_league_report(sport: str, league_id: int, season: int, team_id: int | None = None) -> str:

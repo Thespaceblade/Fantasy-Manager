@@ -29,12 +29,18 @@ def espn_estimator(season, rules):
     return estimate
 
 
-def pergame_estimator(players, schedule, season, rules, period, params=None):
-    """Per-game model: recent game logs shrunk toward ESPN's preseason rate (see pergame.py)."""
+def pergame_estimator(players, schedule, season, rules, period, params=None, current=None):
+    """Per-game model: recent game logs shrunk toward ESPN's preseason rate (see pergame.py).
+
+    current: today's scoring period. Its box scores are ignored, because a half-played game would
+    read as a bad one and a player who has not tipped off yet as one who sat out.
+    """
     from .pergame import (Params, game_logs, game_index, opponent_factors, play_probability, preseason,
                           predict, team_game_periods)
     params = params or Params()
     logs, games = game_logs(players, season, rules), game_index(schedule)
+    if current is not None:
+        logs = {pid: [r for r in rows if r["period"] < current] for pid, rows in logs.items()}
     team_periods = team_game_periods(schedule)
     through = max((r["period"] for rows in logs.values() for r in rows), default=None)
     priors = {p["id"]: preseason(p, season, rules) for p in players}
@@ -118,7 +124,7 @@ def project(snapshot, schedule, calendar, team_id, season, minutes=None, exclude
                     raise ValueError("Completed scoring-period actual is missing")
                 days.append({"period": period, "points": actual, "actual": True})
             else:
-                estimator = (pergame_estimator(player_pool, schedule, season, rules, period)
+                estimator = (pergame_estimator(player_pool, schedule, season, rules, period, current=current)
                              if player_pool is not None else None)
                 days.append({"period": period, "actual": False,
                     **optimize(players, period, pro, slots, season, rules, minutes, excluded, estimator)})
