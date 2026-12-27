@@ -73,6 +73,15 @@ The report opens with "How you're doing": a plain verdict, the projected final, 
 range, and the projected lead after each remaining day. Lead every update to the user with it, even
 when no move is needed.
 
+During games it uses the live score, projects only the unplayed part of tonight, and treats
+players whose games have started as locked. Quote its numbers as they are; do not subtract
+tonight's points yourself.
+
+`fbm plan --next-week` (MCP: `fantasy_plan` with `next_week`) plans the next matchup from today's
+rosters, saved as `roadmap-next-DATE`. Its "Pickups you could make now" table shows what one add
+today is worth next week and this week. Use it late in a safe week, then rebuild the normal plan
+on the first day. `swapFutureLineup` can set lineups in the next matchup; pickups cannot be made early.
+
 Run it on the first morning of the matchup (the roadmap) and again every morning (the
 refresh). Over MCP use `fantasy_plan`; while it returns `running`, call it again. Each day:
 

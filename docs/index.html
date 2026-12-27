@@ -171,6 +171,11 @@ fbm install-operations</code></pre>
 <li>Injuries, expected return dates, news, and hot or cold players</li>
 </ul>
 <p>It never changes your team. Run it again each day, because injuries and minutes change.</p>
+<h3>While games are on</h3>
+<p>The report uses the live score and only projects what is left of each game. Players whose games have started stay where they are, so it won't suggest adding or dropping them that day. If ESPN's scoreboard doesn't load, it estimates the time left and says so.</p>
+<h3>Plan next week early</h3>
+<pre tabindex="0"><code>fbm plan --next-week --output-dir data</code></pre>
+<p>This plans your next matchup using today's rosters. It also lists pickups you could make now that help next week without costing you points this week. Run the normal report again once the week starts.</p>
 <h3>How it decides how many pickups to use</h3>
 <p>These are the most it holds back. It holds fewer late in the matchup, when saved pickups would go unused.</p>
 <div class="table"><table>
@@ -347,7 +352,7 @@ ESPN_SWID={...}</code></pre>
 <tr><td><code>seasonCalendar</code></td><td>Which days belong to each matchup</td></tr>
 <tr><td><code>quickLineupRestOfMatchup</code></td><td><strong>Change:</strong> sets your lineup for the rest of the matchup<br>Options: <code>scoringPeriodId</code></td></tr>
 <tr><td><code>swapCurrentLineup</code></td><td><strong>Change:</strong> swaps two players today<br>Options: <code>playerA</code>, <code>playerB</code>, <code>slotA</code>, <code>slotB</code></td></tr>
-<tr><td><code>swapFutureLineup</code></td><td><strong>Change:</strong> swaps two players later this matchup<br>Options: same as above, plus <code>scoringPeriodId</code></td></tr>
+<tr><td><code>swapFutureLineup</code></td><td><strong>Change:</strong> swaps two players later this matchup or in the next one<br>Options: same as above, plus <code>scoringPeriodId</code></td></tr>
 <tr><td><code>addFreeAgent</code></td><td><strong>Change:</strong> adds a player to an open spot<br>Options: <code>playerId</code></td></tr>
 <tr><td><code>addDropFreeAgent</code></td><td><strong>Change:</strong> adds one player and drops another<br>Options: <code>playerId</code>, <code>dropPlayerId</code></td></tr>
 </tbody></table></div>
@@ -359,7 +364,7 @@ ESPN_SWID={...}</code></pre>
 <div class="table"><table>
 <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><code>fantasy_plan</code></td><td>Win chance, day-by-day forecast and pickup plan. It runs in the background, so the assistant may check back a few times.</td></tr>
+<tr><td><code>fantasy_plan</code></td><td>Win chance, day-by-day forecast and pickup plan, for this week or next. It runs in the background, so the assistant may check back a few times.</td></tr>
 <tr><td><code>fantasy_status</code></td><td>Your roster, matchup status and pickups left</td></tr>
 <tr><td><code>fantasy_project</code></td><td>Daily projections, with optional “what if they sit?” scenarios</td></tr>
 <tr><td><code>fantasy_stream</code></td><td>Best add and drop pairs for this matchup</td></tr>
@@ -397,6 +402,8 @@ ESPN_SWID={...}</code></pre>
 <li>ESPN has no public fantasy API. This uses the same web addresses as ESPN's site, which can change without warning.</li>
 <li>Forecasts and pickup plans only support points leagues, not category leagues.</li>
 <li>The weekly plan assumes 13 roster spots, not counting IR.</li>
+<li>If a player's return from IR is too uncertain, the plan leaves them out and tells you. Run it again once they're cleared.</li>
+<li>You can set next week's lineup early, but you can't make next week's pickups early.</li>
 <li>Football is read-only.</li>
 <li>Seasons before 2018 aren't supported.</li>
 <li>Live use so far covers two 10-team leagues, one for each sport.</li>

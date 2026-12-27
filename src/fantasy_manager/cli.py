@@ -78,6 +78,8 @@ def execute(argv=None):
                         help="Allow dropping a player with a clearly higher season average than the add")
     roadmap = sub.add_parser("plan", help="Weekly roadmap: projections, injuries, news, streaks and a day-by-day pickup plan (read-only)")
     roadmap.add_argument("--output-dir", type=Path, help="Also write roadmap-<date>.json and .md here")
+    roadmap.add_argument("--next-week", action="store_true",
+                         help="Plan the next matchup from today's rosters, and rank pickups you could make now for it")
     stash = sub.add_parser("stash", help="When to pick up injured free agents (and hold or cut your own), using ESPN return estimates")
     stash.add_argument("--top", type=int, default=12)
     compare = sub.add_parser("compare", help="Compare two saved fbm project outputs by team ID and scoring period")
@@ -142,10 +144,10 @@ def execute(argv=None):
         return {"days": args.days, "byTeam": summarize(rows), "transactions": rows}
     if args.command == "plan":
         from .roadmap import build, markdown
-        report = build(client, config)
+        report = build(client, config, next_week=args.next_week)
         if args.output_dir:
             args.output_dir.mkdir(parents=True, exist_ok=True)
-            stem = args.output_dir / ("roadmap-" + report["generatedAt"][:10])
+            stem = args.output_dir / (("roadmap-next-" if args.next_week else "roadmap-") + report["generatedAt"][:10])
             stem.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n")
             stem.with_suffix(".md").write_text(markdown(report))
         return report
@@ -202,7 +204,7 @@ def execute(argv=None):
                            remaining if remaining is not None else 99,
                            json.loads(args.minutes.read_text()) if args.minutes else None, top=args.top,
                            keep=args.keep, allow_downgrade=args.allow_downgrade,
-                           first_drop_ids=first_drop)
+                           first_drop_ids=first_drop, current=current)
     if args.command == "backtest":
         if not 0 < args.from_period <= args.to_period:
             raise ValueError("Periods must be positive and in order")

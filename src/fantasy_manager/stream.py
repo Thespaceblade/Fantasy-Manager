@@ -46,7 +46,7 @@ DOWNGRADE_MARGIN = 2.0  # fantasy points per game
 
 def plan(roster, free_agents, periods, pro, slots, season, rules, pool, schedule,
          remaining_adds, minutes=None, shortlist=25, drop_shortlist=6, top=10, keep=(),
-         allow_downgrade=False, first_drop_ids=()):
+         allow_downgrade=False, first_drop_ids=(), current=None):
     """Return ranked add/drop pairs. `roster`: non-IR player dicts; `free_agents`: player dicts.
 
     Drops are chosen by the least lineup value lost this matchup; ties (e.g. players with no
@@ -62,7 +62,7 @@ def plan(roster, free_agents, periods, pro, slots, season, rules, pool, schedule
     """
     if not periods:
         return {"periods": [], "recommendations": [], "note": "No remaining days in this matchup."}
-    estimators = {d: pergame_estimator(pool, schedule, season, rules, d) for d in periods}
+    estimators = {d: pergame_estimator(pool, schedule, season, rules, d, current=current) for d in periods}
     averages = season_average(pool, season, rules)
     base = lineup_total(roster, periods, pro, slots, season, rules, estimators, minutes)
     healthy = [p for p in free_agents if p.get("injuryStatus") not in ("OUT", "SUSPENSION")]
