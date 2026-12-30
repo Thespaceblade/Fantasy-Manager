@@ -56,6 +56,7 @@ footer{margin-top:3rem;color:#555}
 <li><a href="#weekly">Plan your week</a></li>
 <li><a href="#pickups">Find pickups</a></li>
 <li><a href="#changes">Change your roster</a></li>
+<li><a href="#trades">Trades</a></li>
 <li><a href="#projections">Projections and what-ifs</a></li>
 <li><a href="#forecast">How the forecast works</a></li>
 <li><a href="#leagues">Read any league</a></li>
@@ -240,7 +241,41 @@ fbm call swapFutureLineup playerA=111 playerB=222 slotA=12 slotB=11 scoringPerio
 <li>It reads your team back to confirm, and keeps a log on your computer.</li>
 </ul>
 <h3>What it can't do</h3>
-<p>Trades, waiver claims, bids, moves to or from IR, and drops without an add. Do those on ESPN.</p>
+<p>Accepting or declining trades, waiver claims, bids, moves to or from IR, and drops without an add. Do those on ESPN.</p>
+
+<h2 id="trades">Trades</h2>
+<p>This looks through the other rosters for trades that help you over the rest of the season. It only reads.</p>
+<pre tabindex="0"><code>fbm trade find --markdown
+fbm trade find --mode balanced --to "Team Name" --markdown
+fbm trade find --keep "Player A" --get "Player B" --position C --min-minutes 28</code></pre>
+<table>
+<thead><tr><th>Mode</th><th>What it looks for</th></tr></thead>
+<tbody>
+<tr><td><code>balanced</code></td><td>Helps both teams. Easiest to get accepted.</td></tr>
+<tr><td><code>plus</code> or <code>+</code></td><td>Clearly better for you, but still looks reasonable.</td></tr>
+<tr><td><code>plusplus</code> or <code>++</code></td><td>Lopsided in your favor. The default. Most will be turned down.</td></tr>
+</tbody>
+</table>
+<p>Other settings: <code>--give</code> and <code>--get</code> to require players, <code>--max-give</code> and <code>--max-get</code> (1 to 3), <code>--min-chance</code>, <code>--min-losses</code>, <code>--include-injured</code>, and <code>--horizon</code> (<code>season</code>, <code>playoffs</code> or a number of weeks).</p>
+<h3>How trades are scored</h3>
+<ul>
+<li><strong>Points:</strong> each player's points per minute and minutes, tuned for the next several weeks so a hot streak counts for less.</li>
+<li><strong>Games and health:</strong> the real schedule left, estimated return dates, and a typical share of missed games.</li>
+<li><strong>Team needs:</strong> the best lineup each day, before and after. A fourth center who would sit on your bench adds little.</li>
+<li><strong>Roster spots:</strong> two for one opens a spot for the best free agent. You get no credit for a pickup you could have made without the trade.</li>
+<li><strong>Risk:</strong> the chance you come out ahead, based on how far these estimates have missed.</li>
+</ul>
+<p>Whether the other manager would say yes is a rule of thumb, not a tested prediction.</p>
+<h3>Check a trade</h3>
+<p>Use this for your own idea or one you were offered. <code>--give</code> is always what you send.</p>
+<pre tabindex="0"><code>fbm trade check --to "Team Name" --give "Player A" --get "Player B" --markdown</code></pre>
+<h3>Send or withdraw an offer</h3>
+<p>The first command is a preview. Adding <code>--apply</code> sends the offer once, and the other manager sees it right away.</p>
+<pre tabindex="0"><code>fbm trade propose --to "Team Name" --give "Player A" --get "Player B"
+fbm trade propose --to "Team Name" --give "Player A" --get "Player B" --apply
+fbm trade offers
+fbm trade cancel OFFER_ID --apply</code></pre>
+<p>It refuses if the deadline has passed, a player has moved or is already in an open offer, your roster would be too full (name someone with <code>--drop</code>), or the trade scores against you (<code>--allow-loss</code> overrides that). Offers stay open 2 days unless you set <code>--expires</code>. Run <code>fbm install-operations</code> once after updating to add the trade calls.</p>
 
 <h2 id="projections">Projections and what-ifs</h2>
 <p>This projects each day for both teams. Save it to compare later.</p>
@@ -326,6 +361,7 @@ ESPN_SWID={...}</code></pre>
 <tr><td><code>fbm compare</code></td><td>Compares two saved projections</td></tr>
 <tr><td><code>fbm stream</code></td><td><a href="#pickups">Ranks pickups</a></td></tr>
 <tr><td><code>fbm stash</code></td><td><a href="#stash">Injured players worth holding</a></td></tr>
+<tr><td><code>fbm trade</code></td><td><a href="#trades">Finds, checks, sends and withdraws trades</a></td></tr>
 <tr><td><code>fbm transactions</code></td><td><a href="#transactions">Recent adds and drops</a></td></tr>
 <tr><td><code>fbm backtest</code></td><td>Tests the forecast on finished games</td></tr>
 <tr><td><code>fbm ops</code></td><td>Lists every ESPN call</td></tr>
@@ -364,6 +400,7 @@ ESPN_SWID={...}</code></pre>
 <div class="table"><table>
 <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
 <tbody>
+<tr><td><code>fantasy_trades</code>, <code>fantasy_trade_check</code>, <code>fantasy_trade_offers</code>, <code>fantasy_trade_preview</code></td><td>Find, score, list and preview <a href="#trades">trades</a>. With changes turned on, <code>fantasy_trade_send</code> and <code>fantasy_trade_cancel</code> also appear.</td></tr>
 <tr><td><code>fantasy_plan</code></td><td>Win chance, day-by-day forecast and pickup plan, for this week or next. It runs in the background, so the assistant may check back a few times.</td></tr>
 <tr><td><code>fantasy_status</code></td><td>Your roster, matchup status and pickups left</td></tr>
 <tr><td><code>fantasy_project</code></td><td>Daily projections, with optional “what if they sit?” scenarios</td></tr>

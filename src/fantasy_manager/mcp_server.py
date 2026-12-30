@@ -132,6 +132,45 @@ def create_server(config_path=CONFIG, allow_writes=False):
         return (next_roadmap if next_week else roadmap).get(refresh)
 
     @server.tool()
+    def fantasy_trades(mode: str = "plusplus", to: list[str] | None = None, give: list[str] | None = None,
+                       get: list[str] | None = None, keep: list[str] | None = None, max_give: int = 2, max_get: int = 2,
+                       min_chance: float | None = None, min_minutes: float = 0, position: str | None = None,
+                       min_losses: int = 0, include_injured: bool = False, horizon: str = "season", top: int = 5) -> dict:
+        """Find trades that help this team, with values, risk, team fit and a draft message. Read-only.
+
+        mode: balanced (helps both), plus (clearly better for you) or plusplus (lopsided). Players and teams
+        can be names or IDs. horizon: season, playoffs or a number of weeks. The odds of a yes are a rule of thumb.
+        """
+        args = [*prefix, "trade", "find", "--mode", mode, "--max-give", str(max_give), "--max-get", str(max_get),
+                "--min-minutes", str(min_minutes), "--min-losses", str(min_losses), "--horizon", horizon, "--top", str(top)]
+        for flag, values in (("--to", to), ("--give", give), ("--get", get), ("--keep", keep)):
+            if values:
+                args += [flag, *map(str, values)]
+        args += ["--min-chance", str(min_chance)] if min_chance is not None else []
+        args += ["--position", position] if position else []
+        return execute(args + (["--include-injured"] if include_injured else []))
+
+    @server.tool()
+    def fantasy_trade_check(to: str, give: list[str], get: list[str], horizon: str = "season") -> dict:
+        """Score one trade, yours or one you were offered. give is what this team sends. Read-only."""
+        return execute([*prefix, "trade", "check", "--to", to, "--give", *give, "--get", *get, "--horizon", horizon])
+
+    @server.tool()
+    def fantasy_trade_offers() -> dict:
+        """Open trade offers, sent and received, with their IDs. Read-only."""
+        return execute([*prefix, "trade", "offers"])
+
+    def propose(to, give, get, drop, expires_days, *extra):
+        return execute([*prefix, "trade", "propose", "--to", to, "--give", *give, "--get", *get,
+                        *(["--drop", *drop] if drop else []), "--expires", str(expires_days), *extra])
+
+    @server.tool()
+    def fantasy_trade_preview(to: str, give: list[str], get: list[str], drop: list[str] | None = None,
+                              expires_days: int = 2) -> dict:
+        """Check and preview a trade offer. Sends nothing."""
+        return propose(to, give, get, drop, expires_days)
+
+    @server.tool()
     def fantasy_league_report(sport: str, league_id: int, season: int, team_id: int | None = None) -> str:
         """Read any ESPN football (ffl) or basketball (fba) league: rules, standings, matchup, best available.
 
@@ -154,6 +193,17 @@ def create_server(config_path=CONFIG, allow_writes=False):
             if operation_spec(operation)["readOnly"]:
                 raise ValueError("Use fantasy_read for read operations")
             return execute([*prefix, "call", operation, *[f"{k}={v}" for k, v in (args or {}).items()], "--apply"])
+
+        @server.tool()
+        def fantasy_trade_send(to: str, give: list[str], get: list[str], drop: list[str] | None = None,
+                               expires_days: int = 2) -> dict:
+            """Send one trade offer the user has explicitly approved. The other manager sees it immediately."""
+            return propose(to, give, get, drop, expires_days, "--apply")
+
+        @server.tool()
+        def fantasy_trade_cancel(offer_id: str) -> dict:
+            """Withdraw one of your open offers, once the user has explicitly approved it."""
+            return execute([*prefix, "trade", "cancel", offer_id, "--apply"])
     return server
 
 

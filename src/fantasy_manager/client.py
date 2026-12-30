@@ -86,8 +86,59 @@ class Client:
         return rows
 
 
+TRADE_SHAPES = [(g, r, d) for g in (1, 2, 3) for r in (1, 2, 3) for d in range(max(0, r - g) + 1)]
+
+
+def trade_name(give, get, drops=0):
+    return f"proposeTrade_{give}_{get}_{drops}"
+
+
+def _trade_operations(base):
+    """One write template per trade shape, because a template's list of players has a fixed length.
+
+    The body follows trade offers ESPN's own site recorded. They are used only by
+    Manager.propose_trade and Manager.cancel_trade, never by a raw `fbm call`.
+    """
+    def operation(name, description, body, slots):
+        kinds = {"season": "number", "leagueId": "string", "transactionId": "string"}
+        params = [{"name": n, "type": kinds.get(n, "number"), "required": True, "example": "0"}
+                  for n in dict.fromkeys(["season", *[p for p, _ in slots], "leagueId"])]
+        return {**base, "name": name, "description": description,
+                "request": {**base["request"], "body": json.dumps(body, separators=(",", ":"))},
+                "slots": [{"param": "season", "at": ["path:5"]}, {"param": "leagueId", "at": ["path:9"]},
+                          *[{"param": p, "at": ["body", "json:" + where]} for p, where in slots]],
+                "params": params}
+    head = {"isLeagueManager": False, "teamId": 0, "type": "TRADE_PROPOSAL", "scoringPeriodId": 0}
+    top = [("teamId", "/teamId"), ("scoringPeriodId", "/scoringPeriodId")]
+    result = [operation("cancelTrade", "Withdraw a trade offer you sent",
+                        {**head, "executionType": "CANCEL", "relatedTransactionId": ""},
+                        [*top, ("transactionId", "/relatedTransactionId")])]
+    for give, get, drops in TRADE_SHAPES:
+        items, slots = [], [*top, ("expirationDate", "/expirationDate")]
+        for kind, count in (("give", give), ("get", get), ("drop", drops)):
+            for n in range(1, count + 1):
+                at = f"/items/{len(items)}/"
+                slots += [(f"{kind}{n}", at + "playerId"),
+                          ("otherTeamId" if kind == "get" else "teamId", at + "fromTeamId")]
+                item = {"playerId": 0, "type": "DROP" if kind == "drop" else "TRADE", "fromTeamId": 0}
+                if kind != "drop":
+                    item["toTeamId"] = 0
+                    slots.append(("teamId" if kind == "get" else "otherTeamId", at + "toTeamId"))
+                items.append(item)
+        result.append(operation(trade_name(give, get, drops), f"Offer a trade: {give} for {get}",
+                                {**head, "executionType": "EXECUTE", "expirationDate": 0, "items": items}, slots))
+    return result
+
+
+def is_trade(name):
+    return name == "cancelTrade" or name.startswith("proposeTrade_")
+
+
 def templates():
-    return json.loads(Path(__file__).with_name("operations.json").read_text())
+    site = json.loads(Path(__file__).with_name("operations.json").read_text())
+    base = next(o for o in site["operations"] if o["name"] == "addDropFreeAgent")
+    site["operations"] += _trade_operations(base)
+    return site
 
 
 def operation_spec(name):
