@@ -33,7 +33,7 @@ Then ask things like "How am I doing this week?" or "Should I pick anyone up?"
 
 ## Good to know
 
-- **Changes are previews** until you add `--apply`. It never sends trades.
+- **Changes are previews** until you add `--apply`. Trade offers work the same way: one approved offer at a time.
 - **Your ESPN login stays on your computer** and is only sent to ESPN. Never share or commit it.
 - **ESPN has no public fantasy API.** This uses the same web addresses as ESPN's site, which
   can change without warning.

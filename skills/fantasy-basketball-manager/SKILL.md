@@ -61,6 +61,17 @@ If private reads work but writes report missing login cookies, check the site's
 `loginCookies` configuration for `espn_s2` and `SWID` before asking the user to sign in
 again. Do not modify other sites or publish captured sessions.
 
+## Trades
+
+`fbm trade find` / `fantasy_trades` searches for trades; `fbm trade check` / `fantasy_trade_check` scores one,
+including offers received. Modes: `balanced`, `plus`, `plusplus`. Compare every idea with the report's free
+pickups first. Say that the odds of a yes are a rule of thumb. Check same-day injury news on every player.
+
+`fbm trade propose` previews; `--apply` / `fantasy_trade_send` contacts another manager, so it needs the user's
+explicit yes to that exact offer (team, players both ways, any drop). Approval of a list of ideas is not approval
+to send them. Send once, read back with `fbm trade offers`, never resend an uncertain offer. Offered players may be
+locked while the offer is open. Never accept or decline an offer; the user does that on ESPN.
+
 ## Weekly roadmap and daily refresh
 
 `fbm plan --output-dir DIR` is the one read-only report to start from each day. It gathers

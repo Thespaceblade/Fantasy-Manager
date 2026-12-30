@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
+from .client import TRADE_SHAPES, trade_name
 
 
 def validate_preview(preview, operation, args, config):
@@ -37,6 +38,43 @@ def validate_preview(preview, operation, args, config):
         kind = "ROSTER" if operation == "swapCurrentLineup" else "FUTURE_ROSTER"
         if body.get("type") != kind or items != expected:
             raise ValueError("Swap preview differs from intended players/slots")
+
+
+def trade_items(me, them, give, get, drops=()):
+    return ([{"playerId": i, "type": "TRADE", "fromTeamId": me, "toTeamId": them} for i in give]
+            + [{"playerId": i, "type": "TRADE", "fromTeamId": them, "toTeamId": me} for i in get]
+            + [{"playerId": i, "type": "DROP", "fromTeamId": me} for i in drops])
+
+
+def validate_trade(preview, config, period, expected):
+    """Refuse a trade request that differs in any way from the one intended."""
+    if not preview.get("dry"):
+        raise ValueError("Backend did not return a dry preview")
+    request = preview["request"]
+    url = urlsplit(request["url"])
+    path = f"/apis/v3/games/fba/seasons/{config['season']}/segments/0/leagues/{config['leagueId']}/transactions"
+    if (request["method"] != "POST" or url.scheme != "https" or url.hostname != "lm-api-writes.fantasy.espn.com"
+            or url.path.rstrip("/") != path):
+        raise ValueError("Unexpected write endpoint")
+    body = json.loads(request.get("body") or "{}")
+    body.pop("memberId", None)
+    want = {"isLeagueManager": False, "teamId": config["teamId"], "type": "TRADE_PROPOSAL", "scoringPeriodId": period,
+            **expected}
+    if body != want:
+        raise ValueError("Trade preview differs from the intended offer")
+    return body
+
+
+def pending_trades(snapshot, team_id):
+    """Open trade offers that involve this team, sent or received."""
+    return [t for t in snapshot.get("pendingTransactions") or []
+            if t.get("type") == "TRADE_PROPOSAL" and t.get("status") == "PENDING" and t.get("executionType") == "EXECUTE"
+            and any(team_id in (i.get("fromTeamId"), i.get("toTeamId")) for i in t.get("items", []))]
+
+
+def same_trade(transaction, give, get):
+    moved = {i["playerId"] for i in transaction.get("items", []) if i.get("type") == "TRADE"}
+    return moved == set(give) | set(get)
 
 
 def team(snapshot, team_id):
@@ -141,6 +179,83 @@ class Manager:
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         with self.journal.open("a") as f:
             f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), **record}) + "\n")
+
+    def propose_trade(self, to_team, give, get, drops=(), days=2, apply=False, now=None):
+        """Preview a trade offer, or send it once with apply=True. The other manager sees it at once."""
+        now = now or datetime.now(timezone.utc)
+        give, get, drops = list(give), list(get), list(drops)
+        if len(set(give + get + drops)) != len(give + get + drops):
+            raise ValueError("A player appears twice in this trade")
+        if (len(give), len(get), len(drops)) not in TRADE_SHAPES:
+            raise ValueError("Trades can have 1 to 3 players a side, and drops only when you receive more than you give")
+        if not 1 <= days <= 7:
+            raise ValueError("An offer can stay open 1 to 7 days")
+        if to_team == self.team_id:
+            raise ValueError("Choose another team")
+        snapshot = self.client.read("leagueSnapshot")
+        period = snapshot["scoringPeriodId"]
+        settings = snapshot["settings"]
+        deadline = (settings.get("tradeSettings") or {}).get("deadlineDate")
+        if deadline and now.timestamp() * 1000 > deadline:
+            raise ValueError("The league's trade deadline has passed")
+        offers = pending_trades(snapshot, self.team_id)
+        if any(same_trade(t, give, get) for t in offers):
+            return {"status": "already_reflected", "sent": False}
+        mine = {e["playerId"]: e for e in entries(snapshot, self.team_id)}
+        theirs = {e["playerId"]: e for e in entries(snapshot, to_team)}
+        if any(i not in mine for i in give + drops) or any(i not in theirs for i in get):
+            raise ValueError("A player is no longer on the expected team")
+        busy = {i["playerId"] for t in offers if t.get("teamId") == self.team_id for i in t.get("items", [])}
+        if busy & set(give + drops):
+            raise ValueError("One of your players is already in an open offer; withdraw it first")
+        for e in [mine[i] for i in give] + [theirs[i] for i in get]:
+            if e["playerPoolEntry"].get("tradeLocked"):
+                raise ValueError("ESPN has locked a player for trades: " + e["playerPoolEntry"]["player"]["fullName"])
+        for i in drops:
+            if not mine[i]["playerPoolEntry"]["player"].get("droppable", False):
+                raise ValueError("ESPN does not allow dropping " + mine[i]["playerPoolEntry"]["player"]["fullName"])
+        capacity = sum(n for k, n in settings["rosterSettings"]["lineupSlotCounts"].items() if int(k) < 13)
+        leaving = sum(mine[i]["lineupSlotId"] != 13 for i in give + drops)
+        if sum(e["lineupSlotId"] != 13 for e in mine.values()) - leaving + len(get) > capacity:
+            raise ValueError("This trade leaves your roster over the limit; name a player to drop")
+        expires = int(now.timestamp() * 1000) + days * 86_400_000
+        args = {"scoringPeriodId": period, "otherTeamId": to_team, "expirationDate": expires,
+                **{f"{kind}{n}": i for kind, ids in (("give", give), ("get", get), ("drop", drops))
+                   for n, i in enumerate(ids, 1)}}
+        operation = trade_name(len(give), len(get), len(drops))
+        body = validate_trade(self.client.call(operation, apply=False, **args), self.client.config, period,
+                              {"executionType": "EXECUTE", "expirationDate": expires,
+                               "items": trade_items(self.team_id, to_team, give, get, drops)})
+        until = datetime.fromtimestamp(expires / 1000, timezone.utc).isoformat()
+        if not apply:
+            return {"dry": True, "sent": False, "expires": until, "body": body}
+        return {**self._send(operation, args, lambda after: any(
+            t.get("teamId") == self.team_id and same_trade(t, give, get) for t in pending_trades(after, self.team_id))),
+            "expires": until}
+
+    def cancel_trade(self, transaction_id, apply=False):
+        """Preview withdrawing one of your open offers, or withdraw it once with apply=True."""
+        snapshot = self.client.read("leagueSnapshot")
+        if not any(t.get("id") == transaction_id and t.get("teamId") == self.team_id
+                   for t in pending_trades(snapshot, self.team_id)):
+            raise ValueError("That is not one of your open offers")
+        period = snapshot["scoringPeriodId"]
+        args = {"scoringPeriodId": period, "transactionId": transaction_id}
+        body = validate_trade(self.client.call("cancelTrade", apply=False, **args), self.client.config, period,
+                              {"executionType": "CANCEL", "relatedTransactionId": transaction_id})
+        if not apply:
+            return {"dry": True, "sent": False, "body": body}
+        return self._send("cancelTrade", args, lambda after: all(
+            t.get("id") != transaction_id for t in pending_trades(after, self.team_id)))
+
+    def _send(self, operation, args, check):
+        self.record({"operation": operation, "args": args, "phase": "sending"})
+        result = self.client.call(operation, apply=True, **args)
+        self.record({"operation": operation, "args": args, "phase": "response", "write": result.get("write")})
+        verified = check(self.client.read("leagueSnapshot"))
+        self.record({"operation": operation, "args": args, "phase": "readback", "verified": verified})
+        return {"write": result.get("write"), "readback": {"verified": verified},
+                "note": "Never resend an uncertain offer; check your open offers on ESPN first."}
 
     def write(self, operation, args, apply=False):
         snapshot = self.client.read("leagueSnapshot")
